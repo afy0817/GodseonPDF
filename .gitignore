@@ -9,3 +9,5 @@ tests/sample/
 build/uninst/
 build/sign*/
 build/*.log
+.claude/*
+!.claude/settings.json
