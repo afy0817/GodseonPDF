@@ -263,6 +263,17 @@ const ko = {
   'toast.sigSaveFailed': '서명을 서랍에 저장하지 못했습니다: {msg}',
   'toast.sigRemoved': '서명을 서랍에서 지웠습니다.',
   'toast.sigLoadFailed': '저장해 둔 서명을 불러오지 못했습니다: {msg}',
+  // 업데이트 확인 (src/lib/update.ts — 켤 때 알림, 도구 막대 '새 버전' 단추)
+  'update.noticeTitle': '새 버전 GodseonPDF {version}',
+  'update.noticeDate': '지금 쓰는 버전 {current} · {date} 공개',
+  'update.noticeNoDate': '지금 쓰는 버전 {current}',
+  'update.noticeFile': '받기는 이 컴퓨터용 설치 파일({file})을 기본 브라우저로 내려받습니다.',
+  'update.noticePage': '받기는 릴리즈 페이지를 기본 브라우저로 엽니다. 이 컴퓨터에 맞는 파일을 골라 받으세요.',
+  'update.skip': '이 버전 건너뛰기',
+  'update.notes': '릴리즈 노트',
+  'update.download': '받기',
+  'update.button': '새 버전',
+  'update.button.title': '새 버전 {version}이 있습니다 — 받기 · 릴리즈 노트 · 건너뛰기',
 } as const;
 
 export type Key = keyof typeof ko;
@@ -519,6 +530,16 @@ const en: Record<Key, string> = {
   'toast.sigSaveFailed': 'Could not save the signature: {msg}',
   'toast.sigRemoved': 'Signature removed.',
   'toast.sigLoadFailed': 'Could not load saved signatures: {msg}',
+  'update.noticeTitle': 'New version GodseonPDF {version}',
+  'update.noticeDate': 'You have {current} · released {date}',
+  'update.noticeNoDate': 'You have {current}',
+  'update.noticeFile': "Download saves this computer's installer ({file}) through your default browser.",
+  'update.noticePage': 'Download opens the release page in your default browser — pick the file for this computer.',
+  'update.skip': 'Skip this version',
+  'update.notes': 'Release notes',
+  'update.download': 'Download',
+  'update.button': 'New version',
+  'update.button.title': 'Version {version} is available — download, release notes, skip',
 };
 
 const dicts: Record<Lang, Record<Key, string>> = { ko, en };

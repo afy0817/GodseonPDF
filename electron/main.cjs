@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, protocol, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, net, protocol, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -8,7 +8,9 @@ const crypto = require('node:crypto');
 const { fileURLToPath } = require('node:url');
 const { translate } = require('./i18n.cjs');
 const { createFontStore } = require('./fonts.cjs');
+const { createSettings } = require('./settings.cjs');
 const { createSignatureStore } = require('./signatures.cjs');
+const update = require('./update.cjs');
 
 const APP_NAME = 'GodseonPDF';
 const IS_MAC = process.platform === 'darwin';
@@ -57,32 +59,13 @@ let quitting = false;
 /** @type {'ko' | 'en'} */
 let lang = 'ko';
 
-function settingsFile() {
-  return path.join(app.getPath('userData'), 'settings.json');
-}
-
-function readSettings() {
-  try {
-    return JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
-  } catch {
-    return {};
-  }
-}
-
-function writeSettings(patch) {
-  try {
-    fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
-    fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), ...patch }, null, 2));
-  } catch (err) {
-    console.warn('settings:', err);
-  }
-}
+const settings = createSettings(() => path.join(app.getPath('userData'), 'settings.json'));
 
 /** 처음 언어: 테스트용 환경 변수 → 저장된 설정 → OS 언어 */
 function initialLanguage() {
   const env = process.env.GODSEON_LANG;
   if (env === 'ko' || env === 'en') return env;
-  const saved = readSettings().language;
+  const saved = settings.read().language;
   if (saved === 'ko' || saved === 'en') return saved;
   return /^ko\b/i.test(app.getLocale()) ? 'ko' : 'en';
 }
@@ -94,9 +77,136 @@ const signatureStore = createSignatureStore(app, T);
 function setLanguage(next) {
   if ((next !== 'ko' && next !== 'en') || next === lang) return;
   lang = next;
-  writeSettings({ language: next });
+  settings.write({ language: next });
   buildMenu();
   for (const win of windows.keys()) send(win, 'app:language', next);
+}
+
+// ---------------------------------------------------------------------------
+// 업데이트 확인 (1단계): GitHub 릴리즈로 새 버전을 확인하고, 받기 · 릴리즈 노트는 기본 브라우저로 연다 (update.cjs)
+//   언제: 켤 때 한 번(도움말 › 켤 때 새 버전 확인, 기본 켬) + 도움말 › 업데이트 확인…
+//   새 버전이면: 켤 때 찾은 경우에만 화면 오른쪽 아래 알림, 건너뛰지 않은 동안 도구 막대 '새 버전' 단추 · 도움말 메뉴 항목
+//   요청은 메인 프로세스에서 보낸다 (배포판 화면은 CSP connect-src 가 막는다). 켤 때 확인은 창이 몇 개든 한 번이고,
+//   결과는 각 창의 outbox 로 보낸다. GODSEON_NO_UPDATE_CHECK=1 이면 켤 때 묻지 않는다 (자동 테스트)
+// ---------------------------------------------------------------------------
+
+/** @type {import('./update.cjs').UpdateCheck} */
+let updateCheck = { state: 'idle' };
+/** @type {Promise<void> | null} */
+let updateRunning = null;
+/** 켤 때 찾은 새 버전 알림이 떠 있는가 (닫기 · 건너뛰기를 누르면 이번 실행 동안 숨긴다) */
+let updateNoticeOpen = false;
+let updateDialogOpen = false;
+
+const updatePrefs = () => update.prefsOf(settings.read());
+
+/** 받을 파일을 고르는 데 쓰는 이 컴퓨터 정보 (요청에는 넣지 않는다) */
+function updateEnv() {
+  let hasUninstaller = false;
+  if (process.platform === 'win32') {
+    try {
+      hasUninstaller = fs.readdirSync(path.dirname(process.execPath)).some((n) => /^unins\d{3}\.exe$/i.test(n));
+    } catch {
+      /* 모르면 설치 경로로만 판단 */
+    }
+  }
+  return {
+    platform: process.platform,
+    arch: process.arch,
+    execPath: process.execPath,
+    localAppData: process.env.LOCALAPPDATA,
+    appImage: process.env.APPIMAGE,
+    hasUninstaller,
+  };
+}
+
+function updateUi() {
+  return update.uiState(updateCheck, app.getVersion(), updatePrefs().skipped, updateNoticeOpen, updateEnv());
+}
+
+/** 모든 창의 알림 · 도구 막대 단추와 도움말 메뉴를 지금 상태로 */
+function broadcastUpdate() {
+  const state = updateUi();
+  for (const win of windows.keys()) send(win, 'update:state', state);
+  buildMenu();
+}
+
+/** GitHub 에 한 번 묻는다. 이미 묻는 중이면 그 결과를 기다린다 */
+function checkForUpdate(atStart) {
+  if (updateRunning) return updateRunning;
+  updateCheck = { state: 'checking' };
+  buildMenu();
+  updateRunning = (async () => {
+    try {
+      const release = await update.fetchLatest((url, init) => net.fetch(url, init));
+      updateCheck = { state: 'done', release, at: Date.now() };
+    } catch (err) {
+      updateCheck = { state: 'failed', detail: err instanceof Error ? err.message : String(err), at: Date.now() };
+    }
+    updateRunning = null;
+    if (atStart && update.pendingUpdate(updateCheck, app.getVersion(), updatePrefs().skipped)) updateNoticeOpen = true;
+    broadcastUpdate();
+  })();
+  return updateRunning;
+}
+
+/** 받기 · 릴리즈 노트: GitHub 주소만 기본 브라우저로 연다 */
+function openUpdateLink(kind) {
+  const r = update.newerRelease(updateCheck, app.getVersion());
+  if (!r) return;
+  const url = kind === 'download' ? update.downloadTarget(r, updateEnv()).url : r.page;
+  if (update.isGitHubUrl(url)) shell.openExternal(url).catch((err) => console.warn('update:', err));
+}
+
+/** 이 버전 건너뛰기 (version) / 건너뛰기 취소 (null) */
+function setSkippedUpdate(version) {
+  settings.write(update.skipPatch(version));
+  if (version) updateNoticeOpen = false;
+  broadcastUpdate();
+}
+
+function setUpdateAtStart(auto) {
+  settings.write(update.autoPatch(auto));
+  buildMenu();
+}
+
+/** 업데이트 대화상자: 설정 화면이 없는 이 앱에서 GodseonClip 설정 화면의 '앱 업데이트' 칸 역할 */
+async function showUpdateDialog(win) {
+  if (updateDialogOpen) return;
+  updateDialogOpen = true;
+  let action;
+  try {
+    const prefs = updatePrefs();
+    const d = update.updateDialog(T, updateCheck, app.getVersion(), prefs.skipped, prefs.auto, updateEnv());
+    const opts = {
+      type: d.type,
+      title: T('update.title'),
+      message: d.message,
+      detail: d.detail,
+      buttons: d.buttons.map((b) => b.label),
+      defaultId: d.defaultId,
+      cancelId: d.cancelId,
+      noLink: true,
+      checkboxLabel: d.checkboxLabel,
+      checkboxChecked: d.checkboxChecked,
+    };
+    const parent = win && !win.isDestroyed() ? win : BrowserWindow.getFocusedWindow();
+    const { response, checkboxChecked } = parent ? await dialog.showMessageBox(parent, opts) : await dialog.showMessageBox(opts);
+    if (checkboxChecked !== prefs.auto) setUpdateAtStart(checkboxChecked);
+    action = d.buttons[response]?.action;
+    if (action === 'download' || action === 'notes') openUpdateLink(action);
+    else if (action === 'skip') setSkippedUpdate(d.version);
+    else if (action === 'unskip') setSkippedUpdate(null);
+  } finally {
+    updateDialogOpen = false;
+  }
+  if (action === 'retry') await checkUpdateNow(win);
+}
+
+/** 도움말 › 업데이트 확인… (= 지금 확인): 묻고 나서 결과를 대화상자로 */
+async function checkUpdateNow(win) {
+  await checkForUpdate(false);
+  await showUpdateDialog(win);
 }
 
 // ---------------------------------------------------------------------------
@@ -255,6 +365,9 @@ function createWindow() {
   });
 
   windows.set(win, { dirty: false, title: APP_NAME, hasDocument: false, ready: false, allowClose: false, closing: false, outbox: [] });
+  // 새 버전이 있으면 새 창에도 도구 막대 단추(와 아직 닫지 않은 켤 때 알림)를 보인다
+  const updateState = updateUi();
+  if (updateState.pending) send(win, 'update:state', updateState);
 
   win.once('ready-to-show', () => win.show());
   // 페이지 <title> 대신 항상 앱 이름 (문서를 열면 '문서 이름 — GodseonPDF')
@@ -411,10 +524,19 @@ function buildMenu() {
     },
   );
   if (IS_MAC) template.push({ role: 'windowMenu', label: T('menu.window') });
+  const prefs = updatePrefs();
+  const pending = update.pendingUpdate(updateCheck, app.getVersion(), prefs.skipped);
+  const checking = updateCheck.state === 'checking';
   template.push({
     role: 'help',
     label: T('menu.help'),
-    submenu: [{ label: T('menu.about'), click: () => app.showAboutPanel() }],
+    submenu: [
+      { label: T('menu.about'), click: () => app.showAboutPanel() },
+      { type: 'separator' },
+      ...(pending ? [{ label: T('menu.updateAvailable', { version: pending.version }), click: (_item, win) => void showUpdateDialog(win) }] : []),
+      { label: T(checking ? 'menu.checkingUpdate' : 'menu.checkUpdate'), enabled: !checking, click: (_item, win) => void checkUpdateNow(win) },
+      { label: T('menu.updateAtStart'), type: 'checkbox', checked: prefs.auto, click: (item) => setUpdateAtStart(item.checked) },
+    ],
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
   app.setAboutPanelOptions({
@@ -652,6 +774,19 @@ function registerIpc() {
 
   ipcMain.on('app:set-language', (_event, next) => setLanguage(next));
 
+  // 업데이트 알림 · 도구 막대 '새 버전' 단추. 화면은 동작 이름만 보내고, 여는 주소는 메인이 고른다 (GitHub 만)
+  ipcMain.on('update:action', (event, action) => {
+    if (action === 'download' || action === 'notes') openUpdateLink(action);
+    else if (action === 'show') void showUpdateDialog(winOf(event));
+    else if (action === 'dismiss') {
+      updateNoticeOpen = false;
+      broadcastUpdate();
+    } else if (action === 'skip') {
+      const r = update.pendingUpdate(updateCheck, app.getVersion(), updatePrefs().skipped);
+      if (r) setSkippedUpdate(r.version);
+    }
+  });
+
   ipcMain.on('renderer:ready', (event) => {
     const st = stateOf(winOf(event));
     if (!st) return;
@@ -748,5 +883,7 @@ if (!app.requestSingleInstanceLock()) {
     const initial = [...pendingPaths.splice(0), ...extractPdfPaths(process.argv.slice(1))];
     if (initial.length) initial.forEach(openPath);
     else createWindow();
+
+    if (process.env.GODSEON_NO_UPDATE_CHECK !== '1' && updatePrefs().auto) void checkForUpdate(true);
   });
 }

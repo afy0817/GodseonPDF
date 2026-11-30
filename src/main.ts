@@ -30,6 +30,7 @@ import {
   setBusy,
   toast,
 } from './lib/ui';
+import { renderUpdate, setupUpdate } from './lib/update';
 import { addFont, loadSavedFonts, readFontFile, removeUserFont, USER_PREFIX, userFont } from './lib/userFonts';
 import { Viewer, type PageView } from './lib/viewer';
 import { ZipTooLargeError, ZipWriter } from './lib/zip';
@@ -750,6 +751,7 @@ document.addEventListener('paste', (e) => {
 
 platform.onCommand(run);
 platform.onLanguage((lang) => setLang(lang));
+setupUpdate();
 
 // 언어가 바뀌면 화면 문구를 모두 다시 넣는다 (열린 문서와 편집 내용은 그대로)
 onLangChange(() => {
@@ -766,6 +768,7 @@ onLangChange(() => {
   });
   if (drawer.items.length || app.classList.contains('drawer-open')) drawer.render();
   updatePageNav();
+  renderUpdate();
 });
 platform.onOpenFile((file) => openWith(async () => file));
 platform.onSaveAndClose(async () => {

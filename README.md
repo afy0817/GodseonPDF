@@ -19,6 +19,10 @@
   폴더에 낱장으로 저장합니다. 넣은 글자·이미지·형광펜·표도 함께 들어갑니다.
 - 실행 취소/다시 실행, 확대/축소, 암호 걸린 PDF 열기, 한글 문서(CMap) 표시.
 - **문서 전체 글꼴 바꾸기 (실험 기능)** — 모든 글자를 나눔고딕·나눔명조로 다시 씁니다. 결과는 저장 전에 확인하고 실행 취소할 수 있습니다.
+- **앱 업데이트** — 켤 때 지금 버전과 GitHub 의 최신 릴리즈를 견줍니다. 새 버전이 있으면 화면 오른쪽 아래 알림과 도구 막대 오른쪽 끝의
+  **새 버전** 단추로 알려 주고, **받기**(이 컴퓨터용 설치 파일을 브라우저로 — 맞는 파일이 없으면 릴리즈 페이지) · **릴리즈 노트** · **이 버전 건너뛰기** 를 고릅니다.
+  앱 안에서 내려받아 설치하지는 않습니다. **도움말 › 켤 때 새 버전 확인** 을 끄면 **도움말 › 업데이트 확인…** 을 누를 때만 묻습니다
+  (GitHub 에 요청 하나 — [개인정보처리방침](PRIVACY.md)).
 
 ## 설치
 
@@ -56,6 +60,7 @@
 | 이미지로 저장 | 페이지 목록에서 페이지를 고르고(⌘/Ctrl·Shift+클릭) **이미지로 저장** 버튼 또는 **파일 › 이미지로 내보내기…**(⌘/Ctrl+Shift+E). 고른 페이지·현재 페이지·전체·직접 지정(예: `1-3, 5, 8-`) 중에서 고르고, 형식(PNG/JPG)·해상도·저장 방법(ZIP 하나 / 폴더에 낱장)을 정합니다. 파일 이름은 `문서이름_p01.png` 처럼 페이지 번호가 붙습니다 |
 | 확대/축소 | ⌘/Ctrl + `=` / `-`, ⌘/Ctrl+0(실제 크기), ⌘/Ctrl+9(폭 맞춤), ⌘/Ctrl+휠·트랙패드 확대 |
 | 언어 | 도구 막대 오른쪽 끝 언어 버튼, 또는 **보기 › Language / 언어**. 처음에는 OS 언어를 따릅니다 |
+| 업데이트 | **도움말 › 업데이트 확인…** → 최신 버전인지, 새 버전이면 **받기** · **릴리즈 노트** · **이 버전 건너뛰기**(취소도 여기서). 켤 때 알림은 **닫기** 를 누르면 이번 실행 동안 숨고, 건너뛴 버전은 더 새 버전이 나올 때까지 알리지 않습니다. 켤 때 확인은 **도움말 › 켤 때 새 버전 확인** (또는 업데이트 대화상자의 체크) |
 
 ### 저장 방식과 주의할 점
 
@@ -88,7 +93,7 @@ npm install
 npm run dev          # 개발 모드 (Vite 개발 서버 + Electron)
 npm start            # 배포용으로 빌드해서 실행
 npm run typecheck
-npm run test:unit    # 원래 글자 지우기(내용 스트림 편집)·ZIP 작성·페이지 범위 단위 테스트 — poppler 의 pdftotext, python3 필요
+npm run test:unit    # 원래 글자 지우기(내용 스트림 편집)·ZIP 작성·페이지 범위·업데이트 확인 단위 테스트 — poppler 의 pdftotext, python3 필요
 npm run test:e2e     # 실제 앱을 띄워 편집·저장을 끝까지 검사 (npm run build 후, poppler 의 pdftoppm·pdftotext 필요)
 ```
 
@@ -104,6 +109,7 @@ npm run dist:win     # release/win-unpacked → 설치 파일은 Inno Setup 으�
 ```
 
 릴리스: 버전 태그를 push 하면 GitHub Actions(`.github/workflows/build.yml`)가 세 OS 를 빌드해 Release 를 만듭니다.
+`v1.2.0-beta` 처럼 `-` 가 붙은 태그는 프리릴리즈로 올라가, 앱의 업데이트 확인(GitHub `releases/latest`)에 잡히지 않습니다.
 
 ```bash
 git tag v1.0.0
@@ -127,6 +133,8 @@ SignPath 는 실행 파일의 제품 이름(`GodseonPDF`)과 제품 버전(태�
 
 ```
 electron/main.cjs      창·메뉴·파일 열기/저장·저장 안 한 변경 확인·언어 설정 (app:// 프로토콜로 화면을 띄움)
+electron/update.cjs    업데이트 확인: 버전 비교, GitHub 응답 해석, 받을 파일 고르기, 대화상자 문구, 요청 (요청·링크 열기는 메인 프로세스)
+electron/settings.cjs  설정 파일 (settings.json: 언어, 켤 때 새 버전 확인, 건너뛴 버전)
 electron/i18n.cjs      메뉴·대화상자 문구 (한국어/English)
 electron/preload.cjs   화면에 노출하는 최소 API
 src/main.ts            화면 진입점: 열기·저장·명령·끌어다 놓기
@@ -143,6 +151,7 @@ src/lib/convert.ts     문서 전체 글꼴 바꾸기
 src/lib/exporter.ts    pdf-lib 로 원본 PDF 에 편집 내용을 넣어 저장
 src/lib/imageExport.ts / exportDialog.ts / zip.ts   이미지로 내보내기 (페이지 그리기, 대화상자, 압축 없는 ZIP 작성)
 src/lib/signaturePad.ts / signatures.ts             서명 그리기(여백 자르기·투명 PNG), 서명 서랍(끌어다 놓기)
+src/lib/update.ts      켤 때 새 버전 알림, 도구 막대 '새 버전' 단추
 electron/signatures.cjs  서명 서랍 저장 (앱 데이터 폴더)
 packaging/windows/     Inno Setup 스크립트
 .signpath/             SignPath 아티팩트 설정
@@ -156,7 +165,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 - 서명하는 파일은 이 저장소의 소스로 GitHub Actions 가 빌드한 것뿐이고, 릴리스마다 승인자가 서명 요청을 직접 승인합니다.
 - Committers and reviewers: [afy0817](https://github.com/afy0817)
 - Approvers: [afy0817](https://github.com/afy0817)
-- 개인정보: GodseonPDF 는 네트워크로 어떤 정보도 보내지 않습니다 — [개인정보처리방침](PRIVACY.md).
+- 개인정보: GodseonPDF 는 파일 내용 · 사용 정보를 네트워크로 보내지 않습니다. 켤 때 GitHub 에 새 버전이 있는지만 묻습니다
+  (**도움말 › 켤 때 새 버전 확인** 으로 끌 수 있음) — [개인정보처리방침](PRIVACY.md).
 
 ## 라이선스
 
@@ -188,8 +198,13 @@ GodseonPDF is a lightweight PDF editor for macOS, Windows and Ubuntu. The interf
 - **Save pages as images**: export the selected pages, the current page, all pages or a custom range (e.g. `1-3, 5, 8-`) as PNG or JPG
   at 72/150/300 dpi — as one ZIP file or as separate files in a folder (**File › Export as Images…**, ⌘/Ctrl+Shift+E). Your edits are included.
 - **Change all fonts (experimental)**: rewrite every line in Nanum Gothic / Nanum Myeongjo; check the result and undo before saving.
+- **App updates**: at start the app compares its version with the latest GitHub release. A new version shows a notice at the bottom right
+  and a **New version** button at the right end of the toolbar, with **Download** (this computer's installer in your browser — or the release page),
+  **Release notes** and **Skip this version**. It does not install updates itself. **Help › Check for Updates…** checks now;
+  turn off **Help › Check for a New Version at Start** to check only when you ask.
 
 Edits are written into the page content when you save, so they look the same in every PDF viewer. While the app stays open you can keep
 editing and re-saving; once a saved file is reopened, earlier edits are regular PDF content. Download from
 [Releases](https://github.com/afy0817/GodseonPDF/releases). On macOS, use **System Settings › Privacy & Security › Open Anyway** on first launch;
-on Windows, **More info › Run anyway** for releases without a code signature. Nothing is sent over the network — see the [privacy policy](PRIVACY.md).
+on Windows, **More info › Run anyway** for releases without a code signature. No file or usage information is sent over the network; at start the
+app only asks GitHub whether a new version exists (you can turn this off in the Help menu) — see the [privacy policy](PRIVACY.md).

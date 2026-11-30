@@ -31,7 +31,19 @@ interface GodseonApi {
   getLanguage(): Lang;
   setLanguage(lang: Lang): void;
   onLanguage(cb: (lang: Lang) => void): () => void;
+  onUpdateState(cb: (state: UpdateState) => void): () => void;
+  updateAction(action: UpdateAction): void;
 }
+
+/** 메인 프로세스가 보내는 업데이트 확인 상태 (electron/update.cjs uiState) */
+export interface UpdateState {
+  /** 새 버전 (사용자가 건너뛴 버전이면 null). file: 받기가 내려받는 파일, 맞는 파일이 없으면 null (릴리즈 페이지) */
+  pending: { version: string; date: string | null; current: string; file: string | null } | null;
+  /** 켤 때 찾았고 아직 닫지 않은 알림을 보일까 */
+  notice: boolean;
+}
+
+export type UpdateAction = 'download' | 'notes' | 'skip' | 'dismiss' | 'show';
 
 declare global {
   interface Window {
@@ -329,4 +341,16 @@ export function saveLanguage(lang: Lang) {
 
 export function onLanguage(cb: (lang: Lang) => void) {
   api?.onLanguage(cb);
+}
+
+// ---------------------------------------------------------------------------
+// 업데이트 확인: 확인 · 설정 · 링크 열기는 메인 프로세스가 한다 (브라우저로 실행하면 없음)
+// ---------------------------------------------------------------------------
+
+export function onUpdateState(cb: (state: UpdateState) => void) {
+  api?.onUpdateState(cb);
+}
+
+export function updateAction(action: UpdateAction) {
+  api?.updateAction(action);
 }

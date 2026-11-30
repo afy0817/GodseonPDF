@@ -44,4 +44,7 @@ contextBridge.exposeInMainWorld('godseon', {
   normalizeFont: (data) => ipcRenderer.invoke('fonts:normalize', data),
   saveFont: (font) => ipcRenderer.invoke('fonts:save', font),
   removeFont: (id) => ipcRenderer.invoke('fonts:remove', id),
+  // 업데이트 확인: 메인이 상태를 보내고, 화면은 동작 이름(download · notes · skip · dismiss · show)만 보낸다
+  onUpdateState: (callback) => on('update:state', callback),
+  updateAction: (action) => ipcRenderer.send('update:action', action),
 });

@@ -41,6 +41,10 @@
           <button class="icon-btn" data-cmd="zoomIn" data-needs-doc data-i18n-title="tb.zoomIn.title"><i data-icon="ZoomIn"></i></button>
           <span class="tb-sep"></span>
           <button class="icon-btn lang-btn" data-cmd="toggleLanguage" data-i18n-title="tb.lang.title"><i data-icon="Languages"></i></button>
+          <!-- 새 버전이 있을 때만 (src/lib/update.ts): 누르면 업데이트 대화상자 -->
+          <button id="update-btn" class="btn update-btn" type="button" hidden>
+            <span class="update-dot" aria-hidden="true"></span><span class="update-label" data-i18n="update.button">새 버전</span>
+          </button>
         </div>
       </header>
 

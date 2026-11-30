@@ -222,3 +222,5 @@ jobs:
           files: dist/*
           body: "[Code signing policy](https://github.com/afy0817/GodseonPDF#code-signing-policy)"
           generate_release_notes: true
+          # v1.2.0-beta 처럼 '-' 가 있는 태그는 프리릴리즈로 — releases/latest 와 앱의 업데이트 확인에 잡히지 않는다
+          prerelease: ${{ contains(github.ref_name, '-') }}

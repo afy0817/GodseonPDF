@@ -111,10 +111,18 @@ makePng(imgPath, 320, 200);
 const userData = fs.mkdtempSync(path.join(out, 'userdata-'));
 const exportDir = path.join(out, 'export'); // 이미지로 내보내기 결과 (대화상자 없이 여기에 저장)
 fs.mkdirSync(exportDir, { recursive: true });
+// GODSEON_NO_UPDATE_CHECK: 켤 때 GitHub 에 새 버전을 묻지 않는다 (테스트가 네트워크를 타지 않도록)
 const app = await electron.launch({
   args: [root, pdfPath],
   cwd: root,
-  env: { ...process.env, ELECTRON_ENABLE_LOGGING: '0', GODSEON_LANG: 'ko', GODSEON_USER_DATA: userData, GODSEON_TEST_SAVE_DIR: exportDir },
+  env: {
+    ...process.env,
+    ELECTRON_ENABLE_LOGGING: '0',
+    GODSEON_LANG: 'ko',
+    GODSEON_USER_DATA: userData,
+    GODSEON_TEST_SAVE_DIR: exportDir,
+    GODSEON_NO_UPDATE_CHECK: '1',
+  },
 });
 const win = await app.firstWindow();
 const consoleErrors = [];
@@ -802,6 +810,49 @@ print(json.dumps({"bad": bad, "names": z.namelist()}))
     `image=${imgRows.length} smask=${maskRows.length} objects=${[...new Set(imgRows.map((c) => c[10]))]}`,
   );
   await win.click('#sig-toggle');
+}
+
+// ---------------------------------------------------------------------------
+// 10-3. 업데이트 확인: 켤 때 묻지 않음(GODSEON_NO_UPDATE_CHECK), 도움말 메뉴, 새 버전 알림 · 도구 막대 단추
+//       (GitHub 요청 · 대화상자는 tests/update.test.mjs 와 앱 점검에서 본다)
+// ---------------------------------------------------------------------------
+{
+  const items = await app.evaluate(({ Menu }) => {
+    const help = Menu.getApplicationMenu().items.find((i) => i.role === 'help');
+    return help.submenu.items.filter((i) => i.type !== 'separator').map((i) => ({ label: i.label, enabled: i.enabled, checked: i.checked, type: i.type }));
+  });
+  check(
+    '도움말 메뉴: 업데이트 확인… · 켤 때 새 버전 확인 (켤 때 묻지 않음)',
+    items.some((i) => i.label === '업데이트 확인…' && i.enabled) &&
+      items.some((i) => i.label === '켤 때 새 버전 확인' && i.type === 'checkbox' && i.checked) &&
+      !items.some((i) => i.label.startsWith('새 버전')) &&
+      (await win.locator('#update-btn').isHidden()),
+    items.map((i) => i.label).join(' / '),
+  );
+  // 메인이 켤 때 새 버전을 찾았을 때 보내는 상태를 흉내 낸다
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].webContents.send('update:state', {
+      pending: { version: '9.9.9', date: '2026-12-03', current: '1.1.1', file: 'GodseonPDF-9.9.9-mac-arm64.dmg' },
+      notice: true,
+    }),
+  );
+  await win.waitForSelector('#update-notice');
+  await win.waitForTimeout(300); // 나타나는 애니메이션이 끝난 뒤 캡처
+  const noticeText = (await win.locator('#update-notice').textContent()).replace(/\s+/g, ' ');
+  const btnTitle = (await win.locator('#update-btn').getAttribute('title')) ?? '';
+  await win.screenshot({ path: path.join(out, '12-update-notice.png') });
+  check(
+    '새 버전 알림 (건너뛰기 · 릴리즈 노트 · 받기 · 닫기) + 도구 막대 단추',
+    ['새 버전 GodseonPDF 9.9.9', '지금 쓰는 버전 1.1.1 · 2026-12-03 공개', 'GodseonPDF-9.9.9-mac-arm64.dmg', '이 버전 건너뛰기', '릴리즈 노트', '받기', '닫기'].every((w) => noticeText.includes(w)) &&
+      (await win.locator('#update-btn').isVisible()) &&
+      btnTitle.includes('9.9.9'),
+    noticeText,
+  );
+  // 닫기 → 알림이 사라지고, 메인이 자기 상태(확인한 새 버전 없음)를 다시 보내 단추도 사라진다
+  await win.click('#update-notice .update-notice-close');
+  await win.waitForSelector('#update-notice', { state: 'detached' });
+  await win.waitForSelector('#update-btn', { state: 'hidden' });
+  check('알림 닫기 → 메인 상태로 돌아감', true);
 }
 
 // ---------------------------------------------------------------------------
