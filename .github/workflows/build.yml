@@ -22,18 +22,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm run build
       - name: Unit tests (원래 글자 지우기)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
-          npm run test:unit
+          pnpm run test:unit
 
   macos:
     needs: test
@@ -42,19 +43,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Version
         run: |
           VERSION="$(git describe --tags --always)"; VERSION="${VERSION#v}"
-          npm pkg set version="$VERSION"
-      - run: npm ci
+          VERSION="$VERSION" node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.env.VERSION;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
       - name: Build dmg (arm64, x64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false" # 개발자 인증서 없이 ad-hoc 서명 (scripts/after-pack.cjs)
-        run: npm run build && npx electron-builder --mac --publish never
+        run: pnpm run build && pnpm exec electron-builder --mac --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos
@@ -75,10 +77,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Version
         run: |
           VERSION="$(git describe --tags --always)"; VERSION="${VERSION#v}"
@@ -86,14 +90,13 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "NUMVER=$NUMVER" >> "$GITHUB_ENV"
           # 앱 버전은 태그 그대로, exe 버전 정보(파일·제품 버전)는 숫자만 — electron-builder 가 shortVersion(Windows) 을 쓴다
-          npm pkg set version="$VERSION" shortVersion="$NUMVER" shortVersionWindows="$NUMVER"
+          VERSION="$VERSION" NUMVER="$NUMVER" node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.env.VERSION;p.shortVersion=process.env.NUMVER;p.shortVersionWindows=process.env.NUMVER;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
           ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
           echo "ISCC=$ISCC" >> "$GITHUB_ENV"
           echo "서명: $SIGN"
-      - run: npm ci
       - name: Build app (release/win-unpacked)
-        run: npm run build && npx electron-builder --win --x64 --publish never
+        run: pnpm run build && pnpm exec electron-builder --win --x64 --publish never
 
       # ---- 서명 1: GodseonPDF.exe + 제거 프로그램 (SignPath 설정이 있을 때만)
       - name: Prepare files for signing (exe, uninstaller)
@@ -189,17 +192,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Version
         run: |
           VERSION="$(git describe --tags --always)"; VERSION="${VERSION#v}"
-          npm pkg set version="$VERSION"
-      - run: npm ci
+          VERSION="$VERSION" node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.env.VERSION;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
       - name: Build AppImage and deb (x64, arm64)
-        run: npm run build && npx electron-builder --linux --publish never
+        run: pnpm run build && pnpm exec electron-builder --linux --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux

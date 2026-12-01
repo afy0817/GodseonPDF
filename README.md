@@ -89,12 +89,12 @@
 Node.js 22.12 이상(24 권장)이 필요합니다.
 
 ```bash
-npm install
-npm run dev          # 개발 모드 (Vite 개발 서버 + Electron)
-npm start            # 배포용으로 빌드해서 실행
-npm run typecheck
-npm run test:unit    # 원래 글자 지우기(내용 스트림 편집)·ZIP 작성·페이지 범위·업데이트 확인 단위 테스트 — poppler 의 pdftotext, python3 필요
-npm run test:e2e     # 실제 앱을 띄워 편집·저장을 끝까지 검사 (npm run build 후, poppler 의 pdftoppm·pdftotext 필요)
+pnpm install
+pnpm run dev         # 개발 모드 (Vite 개발 서버 + Electron)
+pnpm start           # 배포용으로 빌드해서 실행
+pnpm run typecheck
+pnpm run test:unit   # 원래 글자 지우기(내용 스트림 편집)·ZIP 작성·페이지 범위·업데이트 확인 단위 테스트 — poppler 의 pdftotext, python3 필요
+pnpm run test:e2e    # 실제 앱을 띄워 편집·저장을 끝까지 검사 (pnpm run build 후, poppler 의 pdftoppm·pdftotext 필요)
 ```
 
 macOS 의 개발 모드는 이름·아이콘을 GodseonPDF 로 바꾼 Electron 사본(`node_modules/.cache/godseon-dev`)으로 실행해서 메뉴 막대·Dock 에 "Electron" 대신 GodseonPDF 가 보입니다.
@@ -102,9 +102,9 @@ macOS 의 개발 모드는 이름·아이콘을 GodseonPDF 로 바꾼 Electron �
 배포 파일:
 
 ```bash
-npm run dist:mac     # release/GodseonPDF-<버전>-mac-<arch>.dmg (ad-hoc 서명)
-npm run dist:linux   # release/*.AppImage, *.deb (x64, arm64)
-npm run dist:win     # release/win-unpacked → 설치 파일은 Inno Setup 으로:
+pnpm run dist:mac    # release/GodseonPDF-<버전>-mac-<arch>.dmg (ad-hoc 서명)
+pnpm run dist:linux  # release/*.AppImage, *.deb (x64, arm64)
+pnpm run dist:win    # release/win-unpacked → 설치 파일은 Inno Setup 으로:
                      #   iscc /DAppVersion=1.0.0 packaging\windows\GodseonPDF.iss
 ```
 

@@ -1,7 +1,7 @@
 # electron-builder 설정
-#   npm run dist:mac    → release/GodseonPDF-<버전>-mac-<arm64|x64>.dmg   (ad-hoc 서명, scripts/after-pack.cjs)
-#   npm run dist:linux  → release/GodseonPDF-<버전>-linux-<arch>.AppImage / .deb
-#   npm run dist:win    → release/win-unpacked (실행 파일 폴더). 설치 파일은 GodseonSync 와 같이
+#   pnpm run dist:mac   → release/GodseonPDF-<버전>-mac-<arm64|x64>.dmg   (ad-hoc 서명, scripts/after-pack.cjs)
+#   pnpm run dist:linux → release/GodseonPDF-<버전>-linux-<arch>.AppImage / .deb
+#   pnpm run dist:win   → release/win-unpacked (실행 파일 폴더). 설치 파일은 GodseonSync 와 같이
 #                         Inno Setup(packaging/windows/GodseonPDF.iss)으로 만들고, 코드 서명은 GitHub Actions 의 SignPath 로 한다.
 appId: io.github.afy0817.godseonpdf
 productName: GodseonPDF

@@ -11,3 +11,5 @@ build/sign*/
 build/*.log
 .claude/*
 !.claude/settings.json
+.agents/
+GEMINI.md
