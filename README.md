@@ -35,7 +35,7 @@
 | Ubuntu | `GodseonPDF-<버전>-linux-*.deb` (권장) / `.AppImage` |
 
 - **macOS**: 처음 열 때 "확인되지 않은 개발자" 라고 나오면 **시스템 설정 › 개인정보 보호 및 보안** 에서 **그래도 열기** 를 누릅니다
-  (Apple 개발자 인증서 없이 임시(ad-hoc) 서명만 되어 있습니다).
+  (Apple 공증 전이라 처음 한 번만 허용이 필요합니다. 릴리즈 빌드는 고정 자체 서명 인증서로 서명되어 업데이트 후에도 폴더 접근 권한이 유지됩니다).
 - **Windows**: 코드 서명이 붙기 전 릴리스는 SmartScreen 이 막으면 **추가 정보 › 실행** 을 누릅니다.
   서명이 붙었는지는 `GodseonPDF.exe` 속성 › **디지털 서명** 에 'SignPath Foundation' 이 있는지로 봅니다 ([Code signing policy](#code-signing-policy)).
   설치는 관리자 권한 없이 사용자 폴더(`%LOCALAPPDATA%\Programs\GodseonPDF`)에 되고, PDF 의 '연결 프로그램' 목록에 들어갑니다.
@@ -102,7 +102,7 @@ macOS 의 개발 모드는 이름·아이콘을 GodseonPDF 로 바꾼 Electron �
 배포 파일:
 
 ```bash
-pnpm run dist:mac    # release/GodseonPDF-<버전>-mac-<arch>.dmg (ad-hoc 서명)
+pnpm run dist:mac    # release/GodseonPDF-<버전>-mac-<arch>.dmg (기본 ad-hoc, MACOS_SIGNING_IDENTITY 설정 시 해당 인증서 서명)
 pnpm run dist:linux  # release/*.AppImage, *.deb (x64, arm64)
 pnpm run dist:win    # release/win-unpacked → 설치 파일은 Inno Setup 으로:
                      #   iscc /DAppVersion=1.0.0 packaging\windows\GodseonPDF.iss
@@ -128,6 +128,13 @@ GodseonSync 와 같은 방식입니다. 저장소에 아래 값이 있을 때만
 
 SignPath 는 실행 파일의 제품 이름(`GodseonPDF`)과 제품 버전(태그의 숫자 부분, 예: `v1.1.0-beta` → `1.1.0`)을 확인합니다.
 워크플로가 package.json 의 `shortVersionWindows` 에 그 값을 넣고, `scripts/after-sign.cjs` 가 실행 파일의 ProductVersion 문자열을 맞춥니다.
+
+### macOS 코드 서명
+
+릴리즈 워크플로(`.github/workflows/build.yml`)는 저장소 Secrets(`MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD`, `MACOS_SIGNING_IDENTITY`)가 모두 있으면
+임시 키체인에 인증서를 임포트해 `scripts/after-pack.cjs` 로 서명하고, 없으면 ad-hoc(`-`) 서명으로 폴백합니다 (Apple 공증 없음).
+고정 자체 서명 인증서를 사용하면 앱의 `designated requirement` 가 매 빌드 바뀌는 `cdhash` 대신 인증서 지문(`certificate leaf`)에 묶여
+업데이트 후에도 Documents · Desktop · Downloads 등 폴더 접근 권한이 초기화되지 않습니다.
 
 ### 구조
 
@@ -205,6 +212,6 @@ GodseonPDF is a lightweight PDF editor for macOS, Windows and Ubuntu. The interf
 
 Edits are written into the page content when you save, so they look the same in every PDF viewer. While the app stays open you can keep
 editing and re-saving; once a saved file is reopened, earlier edits are regular PDF content. Download from
-[Releases](https://github.com/afy0817/GodseonPDF/releases). On macOS, use **System Settings › Privacy & Security › Open Anyway** on first launch;
+[Releases](https://github.com/afy0817/GodseonPDF/releases). On macOS, use **System Settings › Privacy & Security › Open Anyway** on first launch (release builds are signed with a persistent self-signed certificate without Apple notarization so folder permissions survive updates);
 on Windows, **More info › Run anyway** for releases without a code signature. No file or usage information is sent over the network; at start the
 app only asks GitHub whether a new version exists (you can turn this off in the Help menu) — see the [privacy policy](PRIVACY.md).

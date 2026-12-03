@@ -39,6 +39,8 @@ jobs:
   macos:
     needs: test
     runs-on: macos-latest
+    env:
+      MACOS_SIGN: ${{ secrets.MACOS_CERTIFICATE != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGNING_IDENTITY != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,10 +55,55 @@ jobs:
         run: |
           VERSION="$(git describe --tags --always)"; VERSION="${VERSION#v}"
           VERSION="$VERSION" node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.env.VERSION;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
+      - name: Import macOS code signing certificate
+        if: env.MACOS_SIGN == 'true'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          CERT_PATH="$RUNNER_TEMP/macos-signing.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/godseonpdf-signing.keychain-db"
+          trap 'rm -f "$CERT_PATH"' EXIT
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          echo "$MACOS_CERTIFICATE" | tr -d '\n' | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          echo "MACOS_SIGNING_KEYCHAIN=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -k "$KEYCHAIN_PATH" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          KEYCHAINS=("$KEYCHAIN_PATH")
+          while IFS= read -r kc; do
+            kc="${kc#"${kc%%[![:space:]]*}"}"
+            kc="${kc%\"}"
+            kc="${kc#\"}"
+            if [ -n "$kc" ]; then
+              KEYCHAINS+=("$kc")
+            fi
+          done < <(security list-keychains -d user)
+          security list-keychains -d user -s "${KEYCHAINS[@]}"
+          security find-identity -p codesigning "$KEYCHAIN_PATH"
       - name: Build dmg (arm64, x64)
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false" # 개발자 인증서 없이 ad-hoc 서명 (scripts/after-pack.cjs)
+          CSC_IDENTITY_AUTO_DISCOVERY: "false" # electron-builder 내장 서명은 끄고 scripts/after-pack.cjs 로 서명
+          MACOS_SIGNING_IDENTITY: ${{ env.MACOS_SIGN == 'true' && secrets.MACOS_SIGNING_IDENTITY || '-' }}
         run: pnpm run build && pnpm exec electron-builder --mac --publish never
+      - name: Verify macOS signature requirement
+        run: |
+          shopt -s nullglob
+          APPS=(release/mac*/*.app)
+          if [ "${#APPS[@]}" -eq 0 ]; then
+            echo "::error::macOS .app bundle not found"
+            exit 1
+          fi
+          for APP_SRC in "${APPS[@]}"; do
+            echo "Verifying $APP_SRC"
+            codesign -dv -r - "$APP_SRC" 2>&1
+            codesign --verify --deep --strict --verbose=2 "$APP_SRC"
+          done
+      - name: Clean up macOS signing keychain
+        if: always() && env.MACOS_SIGNING_KEYCHAIN != ''
+        run: security delete-keychain "$MACOS_SIGNING_KEYCHAIN" || true
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos
