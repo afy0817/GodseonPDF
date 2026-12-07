@@ -1,6 +1,6 @@
-import { AnnotationMode, type PDFPageProxy, type RenderTask } from 'pdfjs-dist';
+import { AnnotationMode, normalizeUnicode, TextLayer, type PDFPageProxy, type PageViewport, type RenderTask } from 'pdfjs-dist';
 import { clamp } from './geometry';
-import { emit, store, type ZoomMode } from './store';
+import { emit, store, type LoadedDoc, type ZoomMode } from './store';
 import type { PageInfo } from './types';
 
 /** 100% 배율 = 실제 크기 (1pt = 96/72 CSS px) */
@@ -16,6 +16,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export interface PageView {
   info: PageInfo;
   el: HTMLDivElement;
+  textLayer: HTMLDivElement; // 원본 PDF 텍스트 선택·복사용 레이어 (PDF 그림 위, 덮개 아래)
+  textTask: TextLayer | null;
+  textReady: boolean;
   cover: HTMLDivElement; // '기존 글자 고치기' 덮개 (PDF 그림 바로 위, 형광펜 아래)
   hl: SVGSVGElement; // 형광펜 레이어 (multiply 합성)
   ann: HTMLDivElement; // 글상자·이미지 레이어
@@ -24,6 +27,27 @@ export interface PageView {
   task: RenderTask | null;
   taskKey: string;
   near: boolean; // 화면 근처에 있어 렌더링 대상인지
+}
+
+function nodeInTextLayer(n: Node | null): boolean {
+  const el = n instanceof Element ? n : n?.parentElement;
+  return !!el?.closest('.text-layer');
+}
+
+/** 현재 브라우저 선택 영역이 PDF 원본 텍스트 레이어(.text-layer) 안에 있는지 */
+export function hasTextLayerSelection(sel: Selection | null = window.getSelection()): boolean {
+  if (!sel || sel.isCollapsed) return false;
+  return nodeInTextLayer(sel.anchorNode) || nodeInTextLayer(sel.focusNode);
+}
+
+/** PDF 원본 텍스트 레이어에 남아 있는 선택 영역만 지운다 */
+export function clearTextLayerSelection() {
+  const sel = window.getSelection();
+  if (sel && hasTextLayerSelection(sel)) sel.removeAllRanges();
+}
+
+export function normalizeCopiedText(text: string): string {
+  return normalizeUnicode(text).replace(/\0/g, '');
 }
 
 interface Anchor {
@@ -70,6 +94,30 @@ export class Viewer {
         this.dpr = dpr;
         this.requestRender(0);
       }
+    });
+    this.setupTextSelection();
+  }
+
+  private setupTextSelection() {
+    const clearSelecting = () => {
+      for (const v of this.views) v.textLayer.classList.remove('selecting');
+    };
+    this.pagesEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || store.tool !== 'select') return;
+      const layer = (e.target as Element).closest<HTMLElement>('.text-layer');
+      if (layer) layer.classList.add('selecting');
+    });
+    document.addEventListener('pointerup', clearSelecting);
+    window.addEventListener('blur', clearSelecting);
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) clearSelecting();
+    });
+    document.addEventListener('copy', (e) => {
+      const sel = window.getSelection();
+      if (!sel || !hasTextLayerSelection(sel) || !e.clipboardData) return;
+      e.clipboardData.setData('text/plain', normalizeCopiedText(sel.toString()));
+      e.preventDefault();
     });
   }
 
@@ -132,6 +180,8 @@ export class Viewer {
       const el = document.createElement('div');
       el.className = 'page';
       el.dataset.index = String(info.index);
+      const textLayer = document.createElement('div');
+      textLayer.className = 'text-layer';
       const hl = document.createElementNS(SVG_NS, 'svg');
       hl.classList.add('hl-layer');
       hl.setAttribute('viewBox', `0 0 ${info.width} ${info.height}`);
@@ -144,9 +194,23 @@ export class Viewer {
       cover.className = 'cover-layer';
       cover.style.width = `${info.width}px`;
       cover.style.height = `${info.height}px`;
-      el.append(cover, hl, ann);
+      el.append(textLayer, cover, hl, ann);
       frag.append(el);
-      const view: PageView = { info, el, cover, hl, ann, canvas: null, renderedKey: '', task: null, taskKey: '', near: false };
+      const view: PageView = {
+        info,
+        el,
+        textLayer,
+        textTask: null,
+        textReady: false,
+        cover,
+        hl,
+        ann,
+        canvas: null,
+        renderedKey: '',
+        task: null,
+        taskKey: '',
+        near: false,
+      };
       this.views.push(view);
       this.byEl.set(el, view);
     }
@@ -164,11 +228,14 @@ export class Viewer {
   }
 
   unmount() {
+    clearTextLayerSelection();
     for (const v of this.views) {
       v.task?.cancel();
+      this.clearTextLayer(v);
       this.io.unobserve(v.el);
       releaseCanvas(v.canvas);
     }
+    TextLayer.cleanup();
     this.views = [];
     this.proxies.clear();
     this.pagesEl.replaceChildren();
@@ -176,7 +243,15 @@ export class Viewer {
 
   /** 삭제된 페이지 숨김 처리 */
   applyDeleted() {
-    for (const v of this.views) v.el.hidden = store.deleted.has(v.info.index);
+    const sel = window.getSelection();
+    for (const v of this.views) {
+      const hidden = store.deleted.has(v.info.index);
+      v.el.hidden = hidden;
+      if (hidden) {
+        if (sel && !sel.isCollapsed && sel.containsNode(v.textLayer, true)) sel.removeAllRanges();
+        this.release(v);
+      }
+    }
     if (store.zoomMode !== 'custom') this.refit();
     this.requestRender(0);
     this.scheduleScrollUpdate();
@@ -191,6 +266,7 @@ export class Viewer {
       v.cover.style.transform = `scale(${s})`;
     }
     this.pagesEl.style.setProperty('--inv-scale', String(1 / s));
+    this.pagesEl.style.setProperty('--total-scale-factor', String(s));
   }
 
   // ---------------------------------------------------------------------------
@@ -348,6 +424,14 @@ export class Viewer {
     this.scheduleScrollUpdate();
   }
 
+  private clearTextLayer(v: PageView) {
+    v.textTask?.cancel();
+    v.textTask = null;
+    v.textReady = false;
+    v.textLayer.replaceChildren();
+    v.textLayer.classList.remove('selecting');
+  }
+
   private release(v: PageView) {
     v.task?.cancel();
     v.task = null;
@@ -355,6 +439,10 @@ export class Viewer {
     v.canvas?.remove();
     v.canvas = null;
     v.renderedKey = '';
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.containsNode(v.textLayer, true)) {
+      this.clearTextLayer(v);
+    }
   }
 
   requestRender(delay: number) {
@@ -458,8 +546,48 @@ export class Viewer {
     }
     releaseCanvas(v.canvas);
     v.canvas?.remove();
-    v.el.insertBefore(canvas, v.cover);
+    v.el.insertBefore(canvas, v.textLayer);
     v.canvas = canvas;
     v.renderedKey = key;
+    if (v.textReady && v.textTask) {
+      v.textTask.update({ viewport });
+    } else if (!v.textTask) {
+      await this.renderTextLayer(v, page, viewport, doc);
+    }
+  }
+
+  private async renderTextLayer(v: PageView, page: PDFPageProxy, viewport: PageViewport, doc: LoadedDoc) {
+    v.textLayer.replaceChildren();
+    const tl = new TextLayer({
+      textContentSource: page.streamTextContent({ includeMarkedContent: true, disableNormalization: true }),
+      container: v.textLayer,
+      viewport,
+    });
+    v.textTask = tl;
+    v.textReady = false;
+    try {
+      await tl.render();
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortException') console.error(err);
+      if (v.textTask === tl) {
+        v.textTask = null;
+        v.textLayer.replaceChildren();
+      }
+      return;
+    }
+    if (v.textTask !== tl || !v.near || v.el.hidden || store.doc !== doc) {
+      if (v.textTask === tl) {
+        v.textTask = null;
+        v.textLayer.replaceChildren();
+      }
+      return;
+    }
+    const endOfContent = document.createElement('div');
+    endOfContent.className = 'endOfContent';
+    v.textLayer.append(endOfContent);
+    v.textReady = true;
+    if (Math.abs(this.scale - viewport.scale) > 1e-4) {
+      tl.update({ viewport: page.getViewport({ scale: this.scale }) });
+    }
   }
 }

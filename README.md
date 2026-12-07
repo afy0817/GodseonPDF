@@ -6,7 +6,8 @@
   저장한 PDF에서도 글자를 검색·복사할 수 있습니다.
 - **글꼴 추가** — 컴퓨터에 있는 글꼴 파일(TTF · OTF · TTC)을 추가해 글상자에 쓸 수 있습니다. 윈도우의 바탕·굴림(.ttc), 맥의 Apple SD Gothic Neo,
   우분투의 Noto CJK 처럼 글꼴 모음(TTC)이면 그 안에서 고릅니다. 추가한 글꼴은 저장해 두었다가 다음에도 씁니다.
-- **기존 글자 고치기** — PDF 에 원래 있던 글자를 눌러 그 자리에서 고치거나 지웁니다. 원래 글자는 저장할 때 실제로 지워지고,
+- **기존 글자 고치기 · 복사** — 선택(V) 도구에서 PDF 본문 글자를 드래그해 ⌘/Ctrl+C 또는 우클릭 › 복사로 복사합니다.
+  **글자 고치기**(R) 로 원래 글자를 눌러 그 자리에서 고치거나 지우면, 저장할 때 원래 글자는 실제로 지워지고
   비슷한 글꼴(명조 → 나눔명조, 고딕 → 나눔고딕)·같은 크기·같은 색으로 다시 씁니다.
 - **이미지 첨부** — PNG · JPG · GIF · WEBP · BMP (투명 PNG 지원). 끌어서 옮기고 모서리로 크기를 바꿉니다. 파일을 창에 끌어다 놓거나 붙여넣기(⌘/Ctrl+V)도 됩니다.
 - **형광펜** — 드래그해서 칠합니다 (Shift: 직선). 색·굵기를 고르고, 지우개로 지웁니다.
@@ -54,7 +55,8 @@
 | 형광펜 | **형광펜**(H) → 드래그. Shift 를 누르면 직선. **지우개**(E) 로 문질러 지우기 |
 | 표 넣기 | **표**(G) → 옵션 막대에서 행·열 수 → 페이지 클릭 → 첫 칸부터 입력, Tab/Shift+Tab 으로 이동 (마지막 칸에서 Tab: 행 추가) |
 | 표 고치기 | 표를 누르면 옵션 막대에 행·열 추가/삭제, 정렬, 머리글 행. 선을 끌면 크기 조절, 왼쪽 위 손잡이로 이동 |
-| 옮기기·지우기 | **선택**(V) → 끌어서 이동, 방향키(Shift: 10pt), Delete 로 삭제 |
+| 글자 복사 | **선택**(V) → PDF 본문 글자를 드래그해 ⌘/Ctrl+C 또는 우클릭 › 복사 (입력 중인 글상자·표 칸에서도 우클릭 편집 메뉴 지원) |
+| 옮기기·지우기 | **선택**(V) → 주석 클릭·끌어서 이동, 방향키(Shift: 10pt), Delete 로 삭제 |
 | 페이지 삭제 | 페이지 목록의 휴지통, 또는 **페이지 삭제** 버튼 (선택한 페이지, 없으면 현재 페이지) |
 | 저장 | **저장**(⌘/Ctrl+S) 은 원래 파일에 덮어쓰기, **다른 이름으로 저장**(⌘/Ctrl+Shift+S) |
 | 이미지로 저장 | 페이지 목록에서 페이지를 고르고(⌘/Ctrl·Shift+클릭) **이미지로 저장** 버튼 또는 **파일 › 이미지로 내보내기…**(⌘/Ctrl+Shift+E). 고른 페이지·현재 페이지·전체·직접 지정(예: `1-3, 5, 8-`) 중에서 고르고, 형식(PNG/JPG)·해상도·저장 방법(ZIP 하나 / 폴더에 낱장)을 정합니다. 파일 이름은 `문서이름_p01.png` 처럼 페이지 번호가 붙습니다 |
@@ -146,7 +148,7 @@ electron/i18n.cjs      메뉴·대화상자 문구 (한국어/English)
 electron/preload.cjs   화면에 노출하는 최소 API
 src/main.ts            화면 진입점: 열기·저장·명령·끌어다 놓기
 src/lib/i18n.ts        화면 문구 (한국어/English)
-src/lib/viewer.ts      pdf.js 페이지 그리기, 배율, 보이는 페이지만 그리기
+src/lib/viewer.ts      pdf.js 페이지·텍스트 선택 레이어 그리기, 배율, 보이는 페이지만 그리기
 src/lib/overlay.ts     글상자·이미지·형광펜·표·덮개를 페이지 위에 그리기
 src/lib/interactions.ts / editor.ts   마우스 조작, 편집 상태, 실행 취소
 src/lib/table.ts / textLayout.ts      표 배치, 글자 폭 측정·줄바꿈 (화면과 저장이 같은 계산)
@@ -193,7 +195,8 @@ GodseonPDF is a lightweight PDF editor for macOS, Windows and Ubuntu. The interf
 
 - **Text** anywhere on a page (Korean supported; size, color, bold, sans/serif). Saved text stays searchable.
 - **Add your own fonts** (TTF, OTF, TTC — pick one font from a collection such as Windows' Batang/Gulim, macOS' Apple SD Gothic Neo or Ubuntu's Noto CJK). Added fonts are kept for next time.
-- **Edit existing text**: click a line that is already in the PDF to change or delete it. When saving, the original glyphs are removed
+- **Select, copy & edit existing text**: drag across PDF text with the Select tool (V) to copy (⌘/Ctrl+C or right-click › Copy).
+  With **Edit text** (R), click a line that is already in the PDF to change or delete it. When saving, the original glyphs are removed
   and the line is rewritten in a similar font, size and color. Where the original can't be removed safely, it is covered instead (you are told how many places).
 - **Images** (PNG/JPG/GIF/WEBP/BMP, transparency): move, resize, drag & drop, paste.
 - **Highlighter** (Shift for straight lines) with colors, width and an eraser.

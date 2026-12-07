@@ -7,7 +7,7 @@ import { createTable, layoutTable, MIN_COL_WIDTH, MIN_ROW_HEIGHT } from './table
 import type { Annotation, HighlightAnnotation, ImageAnnotation, TableAnnotation, TextAnnotation } from './types';
 import { substituteMissing } from './textLayout';
 import { coverOverlap, peekTextRuns, runAt, sampleColors, type TextRun, textRunsOf, viewSampler } from './textRuns';
-import type { PageView, Viewer } from './viewer';
+import { clearTextLayerSelection, type PageView, type Viewer } from './viewer';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAG_THRESHOLD = 4; // px
@@ -474,14 +474,21 @@ function startErase(v: PageView, e: PointerEvent) {
 /** 입력 중인 글자 영역: 누르면 브라우저 기본 동작(커서 이동·글자 선택) */
 const EDITING_TEXT = '.ann-text.editing > .ann-text-body, .tbl-cell.editing';
 
+/** 선택 도구에서 PDF 원본 텍스트 레이어: 드래그 선택·복사는 브라우저 기본 동작으로 */
+function isSelectablePdfText(target: Element): boolean {
+  return store.tool === 'select' && !!target.closest('.text-layer');
+}
+
 export function setupInteractions(v: Viewer) {
   viewer = v;
   const root = v.pagesEl;
 
-  // 편집 중인 글자 영역이 아니면 브라우저 기본 동작(포커스 이동, 텍스트 선택, 이미지 끌기)을 막는다.
+  // 편집 중인 글자 영역이나 선택 도구의 PDF 텍스트 레이어가 아니면 브라우저 기본 동작(포커스 이동, 텍스트 선택, 이미지 끌기)을 막는다.
   // (입력 중인 글상자의 손잡이·테두리를 눌러도 포커스가 그대로 남아 입력이 끝나지 않는다)
   root.addEventListener('mousedown', (e) => {
-    if (!(e.target as Element).closest(EDITING_TEXT)) e.preventDefault();
+    const target = e.target as Element;
+    if (target.closest(EDITING_TEXT) || isSelectablePdfText(target)) return;
+    e.preventDefault();
   });
 
   root.addEventListener('pointerdown', (e) => {
@@ -494,6 +501,7 @@ export function setupInteractions(v: Viewer) {
     const wasEditing = !!store.editingId;
     blurActive();
     if (store.editingId) E.finishEditing();
+    if (!isSelectablePdfText(target)) clearTextLayerSelection();
 
     const view = viewer.viewOf(target);
     if (!view) {

@@ -851,6 +851,22 @@ if (!app.requestSingleInstanceLock()) {
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-navigate', (e) => e.preventDefault());
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    contents.on('context-menu', (_e, params) => {
+      /** @type {Electron.MenuItemConstructorOptions[]} */
+      const items = [];
+      if (params.isEditable) {
+        items.push(
+          { role: 'cut', label: T('menu.cut'), enabled: params.editFlags.canCut },
+          { role: 'copy', label: T('menu.copy'), enabled: params.editFlags.canCopy },
+          { role: 'paste', label: T('menu.paste'), enabled: params.editFlags.canPaste },
+          { type: 'separator' },
+          { role: 'selectAll', label: T('menu.selectAll'), enabled: params.editFlags.canSelectAll },
+        );
+      } else if (params.selectionText) {
+        items.push({ role: 'copy', label: T('menu.copy') });
+      }
+      if (items.length) Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(contents) ?? undefined });
+    });
   });
 
   app.whenReady().then(() => {

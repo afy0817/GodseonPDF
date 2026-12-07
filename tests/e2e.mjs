@@ -171,6 +171,85 @@ const at = async (x, y) => {
 };
 
 // ---------------------------------------------------------------------------
+// 2-1. PDF 원본 텍스트 드래그 선택 · 복사 (일반 페이지, 여러 줄, Esc 해제, 우클릭 메뉴)
+// ---------------------------------------------------------------------------
+{
+  await win.waitForSelector('.page[data-index="0"] .text-layer span', { timeout: 10000 });
+  const dragSelect = async (from, to) => {
+    await win.mouse.move(from.x, from.y);
+    await win.mouse.down();
+    await win.mouse.move(to.x, to.y, { steps: 12 });
+    await win.mouse.up();
+    await win.waitForTimeout(100);
+    return win.evaluate(() => window.getSelection()?.toString() ?? '');
+  };
+  const copyAndRead = async () => {
+    await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+    await win.keyboard.press(process.platform === 'darwin' ? 'Meta+C' : 'Control+C');
+    await win.waitForTimeout(150);
+    return app.evaluate(({ clipboard }) => clipboard.readText());
+  };
+  // 1쪽 3~4번째 줄(한글 + 숫자·기호) 드래그 선택 → 복사
+  const span3 = page1.locator('.text-layer span', { hasText: '대한민국 헌법' }).first();
+  const sb3 = await span3.boundingBox();
+  const selected1 = await dragSelect({ x: sb3.x + 2, y: sb3.y + sb3.height / 2 }, { x: sb3.x + sb3.width - 2, y: sb3.y + sb3.height / 2 });
+  await win.screenshot({ path: path.join(out, '01b-text-selected.png') });
+  const copied1 = await copyAndRead();
+  check(
+    'PDF 본문 텍스트 드래그 선택 + 복사 (한글, 널 문자 제거)',
+    selected1.includes('두 번째 문단: 대한민국 헌법 제1조') &&
+      selected1.includes('대한민국은 민주공화국이다.') &&
+      !copied1.includes('\0') &&
+      copied1 === selected1.replace(/\0/g, ''),
+    `copied=${JSON.stringify(copied1.slice(0, 44))}`,
+  );
+  // 우클릭 컨텍스트 메뉴: 실제 OS 팝업은 가로채서 '복사' 항목이 만들어지는지만 확인
+  const ctxLabels = await app.evaluate(({ Menu, BrowserWindow }) => {
+    const orig = Menu.prototype.popup;
+    let labels = [];
+    Menu.prototype.popup = function () {
+      labels = this.items.filter((i) => i.type !== 'separator').map((i) => i.label);
+      Menu.prototype.popup = orig;
+    };
+    const wc = BrowserWindow.getAllWindows()[0].webContents;
+    wc.emit('context-menu', {}, { isEditable: false, selectionText: '대한민국', editFlags: {} });
+    Menu.prototype.popup = orig;
+    return labels;
+  });
+  check('우클릭 컨텍스트 메뉴 (복사)', ctxLabels.includes('복사'), ctxLabels.join(', '));
+  // 여러 줄(1~2줄) 드래그 선택 + 복사
+  const span1 = page1.locator('.text-layer span', { hasText: '갓선PDF 테스트 문서' }).first();
+  const span2 = page1.locator('.text-layer span', { hasText: 'The quick brown fox' }).first();
+  const sb1 = await span1.boundingBox();
+  const sb2 = await span2.boundingBox();
+  const selectedMulti = await dragSelect({ x: sb1.x + 2, y: sb1.y + sb1.height / 2 }, { x: sb2.x + sb2.width - 2, y: sb2.y + sb2.height / 2 });
+  const copiedMulti = await copyAndRead();
+  check(
+    '여러 줄 드래그 선택 + 복사',
+    copiedMulti.includes('갓선PDF 테스트 문서') && copiedMulti.includes('The quick brown fox') && copiedMulti === selectedMulti,
+    `len=${copiedMulti.length}`,
+  );
+  // 배율 변경(확대) 후에도 숫자·기호 줄 드래그 선택 + 복사
+  await win.click('[data-cmd="zoomIn"]');
+  await win.waitForTimeout(400);
+  const span4 = page1.locator('.text-layer span', { hasText: '1234567890' }).first();
+  const sb4 = await span4.boundingBox();
+  const selectedZoom = await dragSelect({ x: sb4.x + 2, y: sb4.y + sb4.height / 2 }, { x: sb4.x + sb4.width - 2, y: sb4.y + sb4.height / 2 });
+  const copiedZoom = await copyAndRead();
+  check(
+    '확대 후 텍스트 드래그 선택 + 복사 (숫자·기호)',
+    copiedZoom.includes('1234567890 !@#$%^&*()') && copiedZoom === selectedZoom,
+    JSON.stringify(copiedZoom.slice(0, 40)),
+  );
+  await win.click('[data-cmd="zoomFit"]');
+  await win.waitForTimeout(400);
+  // Esc 로 텍스트 선택 해제
+  await win.keyboard.press('Escape');
+  const clearedByEsc = await win.evaluate(() => window.getSelection()?.isCollapsed ?? true);
+  check('Esc 로 본문 텍스트 선택 해제', clearedByEsc);
+}
+
+// ---------------------------------------------------------------------------
 // 3. 글자 입력
 // ---------------------------------------------------------------------------
 await win.click('.tool-btn[data-tool="text"]');
@@ -332,6 +411,28 @@ check('실행 취소/다시 실행', JSON.stringify(afterRedo.anns) === JSON.str
 await win.locator('.thumb[data-index="1"]').click();
 await win.waitForTimeout(400);
 const page2 = win.locator('.page').nth(1);
+// 회전된 페이지(/Rotate 90)에서도 텍스트 드래그 선택·복사
+{
+  await win.click('.tool-btn[data-tool="select"]');
+  await win.waitForSelector('.page[data-index="1"] .text-layer span', { timeout: 10000 });
+  const sp = page2.locator('.text-layer span', { hasText: '돌아간 A4' }).first();
+  const sb = await sp.boundingBox();
+  // /Rotate 90 으로 원본 가로 텍스트가 화면에서는 위→아래 세로로 놓인다
+  const horizontal = sb.width >= sb.height;
+  const from = horizontal ? { x: sb.x + 2, y: sb.y + sb.height / 2 } : { x: sb.x + sb.width / 2, y: sb.y + 2 };
+  const to = horizontal ? { x: sb.x + sb.width - 2, y: sb.y + sb.height / 2 } : { x: sb.x + sb.width / 2, y: sb.y + sb.height - 2 };
+  await win.mouse.move(from.x, from.y);
+  await win.mouse.down();
+  await win.mouse.move(to.x, to.y, { steps: 10 });
+  await win.mouse.up();
+  await win.waitForTimeout(100);
+  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+  await win.keyboard.press(process.platform === 'darwin' ? 'Meta+C' : 'Control+C');
+  await win.waitForTimeout(150);
+  const copiedRot = await app.evaluate(({ clipboard }) => clipboard.readText());
+  await page2.screenshot({ path: path.join(out, '01c-rotated-selected.png') });
+  check('회전된 페이지(/Rotate 90) 텍스트 드래그 복사', copiedRot.includes('돌아간 A4'), `${JSON.stringify(copiedRot)} (${sb.width.toFixed(0)}x${sb.height.toFixed(0)})`);
+}
 const b2 = await page2.boundingBox();
 const s2 = b2.width / 842;
 await win.click('.tool-btn[data-tool="text"]');
@@ -348,6 +449,23 @@ await win.mouse.up();
 await win.locator('.thumb[data-index="2"]').click();
 await win.waitForTimeout(400);
 const page3 = win.locator('.page').nth(2);
+// 잘린(CropBox) 페이지에서도 텍스트 드래그 선택·복사
+{
+  await win.click('.tool-btn[data-tool="select"]');
+  await win.waitForSelector('.page[data-index="2"] .text-layer span', { timeout: 10000 });
+  const sp = page3.locator('.text-layer span', { hasText: 'CropBox' }).first();
+  const sb = await sp.boundingBox();
+  await win.mouse.move(sb.x + 2, sb.y + sb.height / 2);
+  await win.mouse.down();
+  await win.mouse.move(sb.x + sb.width - 2, sb.y + sb.height / 2, { steps: 10 });
+  await win.mouse.up();
+  await win.waitForTimeout(100);
+  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+  await win.keyboard.press(process.platform === 'darwin' ? 'Meta+C' : 'Control+C');
+  await win.waitForTimeout(150);
+  const copiedCrop = await app.evaluate(({ clipboard }) => clipboard.readText());
+  check('잘린(CropBox) 페이지 텍스트 드래그 복사', copiedCrop.includes('CropBox'), JSON.stringify(copiedCrop));
+}
 const b3 = await page3.boundingBox();
 const s3 = b3.width / 512;
 await win.click('.tool-btn[data-tool="text"]');

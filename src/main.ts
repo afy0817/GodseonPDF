@@ -32,7 +32,7 @@ import {
 } from './lib/ui';
 import { renderUpdate, setupUpdate } from './lib/update';
 import { addFont, loadSavedFonts, readFontFile, removeUserFont, USER_PREFIX, userFont } from './lib/userFonts';
-import { Viewer, type PageView } from './lib/viewer';
+import { clearTextLayerSelection, hasTextLayerSelection, Viewer, type PageView } from './lib/viewer';
 import { ZipTooLargeError, ZipWriter } from './lib/zip';
 
 setLang(platform.initialLanguage());
@@ -608,6 +608,7 @@ const commands: Record<string, () => unknown> = {
   deleteSelection: () => store.selectedId && E.deleteAnnotation(store.selectedId),
   escape: () => {
     if (store.selectedId) E.select(null);
+    else if (hasTextLayerSelection()) clearTextLayerSelection();
     else if (store.tool !== 'select') E.setTool('select');
   },
   'tool:select': () => E.setTool('select'),

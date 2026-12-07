@@ -4,7 +4,7 @@ import { cellBodyOf, readText, renderPageOverlay, setTableHandlers, setTextHandl
 import { emit, getAnnotation, livePages, store } from './store';
 import { deleteCol, deleteRow, insertCol, insertRow } from './table';
 import type { Annotation, HighlightAnnotation, TableAnnotation, TextAnnotation, Tool } from './types';
-import type { Viewer } from './viewer';
+import { clearTextLayerSelection, type Viewer } from './viewer';
 
 export const history = new History();
 let viewer: Viewer;
@@ -128,6 +128,7 @@ function pagesOf(...anns: Array<Annotation | undefined>) {
 
 export function select(id: string | null) {
   if (store.selectedId === id) return;
+  if (id !== null) clearTextLayerSelection();
   const prev = getAnnotation(store.selectedId);
   store.selectedId = id;
   if (getAnnotation(id)?.type !== 'table') store.activeCell = null;
@@ -149,6 +150,7 @@ export function selectCell(id: string, r: number, c: number) {
 export function setTool(tool: Tool) {
   finishEditing();
   if (store.tool === tool) return;
+  if (store.tool === 'select') clearTextLayerSelection();
   store.tool = tool;
   // 다른 도구를 고르면 그 도구와 상관없는 선택은 푼다 (옵션 막대에 도구 설정이 보이도록)
   const sel = getAnnotation(store.selectedId);
