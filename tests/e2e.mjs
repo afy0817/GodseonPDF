@@ -1,7 +1,7 @@
 // 실제 Electron 앱을 띄워 편집 기능을 끝까지 검증하는 테스트.
 //   npm run build && npm run test:e2e
 // 결과물(스크린샷, 저장된 PDF)은 tests/output/ 에 남는다.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,15 @@ import { _electron as electron } from 'playwright-core';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'tests', 'output');
+
+function pythonBin() {
+  const candidates = process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python'];
+  for (const cmd of candidates) {
+    if (spawnSync(cmd, ['--version'], { stdio: 'ignore' }).status === 0) return cmd;
+  }
+  throw new Error('python 실행 파일을 찾지 못했습니다 (python 또는 python3 필요)');
+}
+const PYTHON = pythonBin();
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
@@ -535,27 +544,42 @@ check('열 너비 조절 + 표 이동', Math.abs(tbl.cols[0] - w0 - 30) < 2 && M
 await page5.screenshot({ path: path.join(out, '06-table-screen.png') });
 
 // ---------------------------------------------------------------------------
-// 7-1b. 글꼴 추가 (TTF, TTC 에서 하나 고르기) — macOS 시스템 글꼴로 시험
+// 7-1b. 글꼴 추가 (TTF, TTC 에서 하나 고르기) — macOS · Windows 시스템 글꼴로 시험
 // ---------------------------------------------------------------------------
-const TTF = '/System/Library/Fonts/Supplemental/AppleMyungjo.ttf';
-const TTC = '/System/Library/Fonts/AppleSDGothicNeo.ttc';
-const fontTest = fs.existsSync(TTF) && fs.existsSync(TTC);
+const FONT_CANDIDATES = [
+  {
+    ttf: '/System/Library/Fonts/Supplemental/AppleMyungjo.ttf',
+    ttc: '/System/Library/Fonts/AppleSDGothicNeo.ttc',
+    ttfLabel: 'AppleMyungjo',
+    ttcLabel: 'Apple SD Gothic Neo',
+    pdfFontRe: /AppleMyungjo/,
+  },
+  {
+    ttf: 'C:\\Windows\\Fonts\\malgun.ttf',
+    ttc: 'C:\\Windows\\Fonts\\gulim.ttc',
+    ttfLabel: 'Malgun Gothic',
+    ttcLabel: 'Gulim',
+    pdfFontRe: /Malgun/i,
+  },
+];
+const fontSpec = FONT_CANDIDATES.find((c) => fs.existsSync(c.ttf) && fs.existsSync(c.ttc));
+const fontTest = !!fontSpec;
 if (fontTest) {
   await win.click('.tool-btn[data-tool="text"]');
-  await win.setInputFiles('#font-input', TTF);
-  await win.waitForSelector('.toast-success:has-text("AppleMyungjo")');
+  await win.setInputFiles('#font-input', fontSpec.ttf);
+  await win.waitForSelector(`.toast-success:has-text("${fontSpec.ttfLabel}")`);
   b5 = await page5.boundingBox();
   await win.mouse.click(b5.x + 60 * s5, b5.y + 470 * s5);
   await win.waitForSelector('.ann-text.editing');
-  await win.keyboard.type('사용자 글꼴 AppleMyungjo 테스트');
+  await win.keyboard.type(`사용자 글꼴 ${fontSpec.ttfLabel} 테스트`);
   await win.keyboard.press('Escape');
   await win.keyboard.press('Escape');
-  await win.setInputFiles('#font-input', TTC);
+  await win.setInputFiles('#font-input', fontSpec.ttc);
   await win.waitForSelector('.face-list');
   const faceCount = await win.locator('.face-list label').count();
   await win.locator('.face-list label').nth(1).click();
   await win.click('.modal-wide button[type="submit"]');
-  await win.waitForSelector('.toast-success:has-text("Apple SD Gothic Neo")');
+  await win.waitForSelector(`.toast-success:has-text("${fontSpec.ttcLabel}")`);
   const boldBtn = win.locator('.opt-group:not([hidden]) .bold-btn');
   if (!(await boldBtn.evaluate((el) => el.classList.contains('active')))) await boldBtn.click(); // 굵은 파일이 없는 글꼴 → 합성 굵게
   await win.mouse.click(b5.x + 60 * s5, b5.y + 520 * s5);
@@ -574,7 +598,7 @@ if (fontTest) {
   await win.click('.opt-group:not([hidden]) .font-select + .icon-btn');
   await win.waitForTimeout(300);
   const afterRemove = JSON.parse(fs.readFileSync(path.join(userData, 'fonts', 'fonts.json'), 'utf8'));
-  check('추가한 글꼴 지우기', afterRemove.length === 1 && afterRemove[0].name.includes('AppleMyungjo'), afterRemove.map((f) => f.name).join(', '));
+  check('추가한 글꼴 지우기', afterRemove.length === 1 && afterRemove[0].name.includes(fontSpec.ttfLabel), afterRemove.map((f) => f.name).join(', '));
   await win.click('.tool-btn[data-tool="select"]');
 }
 
@@ -660,7 +684,7 @@ check('삭제한 페이지 내용 없음', !text.includes('DELETE ME'));
 check('고친 글자: 원래 글자는 지워지고 새 글자만', !text.includes('The quick brown fox') && !text.includes('첫 번째 페이지') && text.includes('고친 문장입니다 (Edited line)'));
 if (fontTest) {
   const fontsList = execFileSync('pdffonts', [pdfPath]).toString();
-  check('추가한 글꼴이 PDF에 들어감', /AppleMyungjo/.test(fontsList) && text.includes('사용자 글꼴 AppleMyungjo 테스트') && text.includes('글꼴 모음에서 고른 글꼴 굵게'));
+  check('추가한 글꼴이 PDF에 들어감', fontSpec.pdfFontRe.test(fontsList) && text.includes(`사용자 글꼴 ${fontSpec.ttfLabel} 테스트`) && text.includes('글꼴 모음에서 고른 글꼴 굵게'));
 }
 check('저장된 PDF에 표 내용', ['항목', '수량', '단가', '비고', '사과', '1,500원', '합계', '㈜과일상회'].every((w) => text.includes(w)));
 execFileSync('pdftoppm', ['-png', '-cropbox', '-r', '110', '-f', '4', '-l', '4', pdfPath, path.join(out, '07-table-saved')]);
@@ -729,7 +753,7 @@ print(json.dumps({"bad": bad, "names": z.namelist()}))
   await win.waitForSelector('.toast-success:has-text("ZIP")', { timeout: 30000 });
   const zipFile = path.join(exportDir, 'fixture_images.zip');
   const unzipped = path.join(out, 'export-unzipped');
-  const z = JSON.parse(execFileSync('python3', ['-c', pyZip, zipFile, unzipped]).toString());
+  const z = JSON.parse(execFileSync(PYTHON, ['-c', pyZip, zipFile, unzipped]).toString());
   const zipSizes = z.names.map((n) => pngSize(fs.readFileSync(path.join(unzipped, n))));
   check(
     '고른 페이지 → ZIP (이름·개수·CRC·크기)',

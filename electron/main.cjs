@@ -324,9 +324,15 @@ function send(win, channel, payload) {
 }
 
 function windowIcon() {
-  if (process.platform !== 'linux') return undefined;
-  const p = path.join(RENDERER_DIR, 'icon.png');
-  return fs.existsSync(p) ? p : undefined;
+  if (process.platform === 'linux') {
+    const p = path.join(RENDERER_DIR, 'icon.png');
+    return fs.existsSync(p) ? p : undefined;
+  }
+  if (process.platform === 'win32' && !app.isPackaged) {
+    const p = path.join(__dirname, '..', 'build', 'icon.ico');
+    return fs.existsSync(p) ? p : undefined;
+  }
+  return undefined;
 }
 
 function unsavedDialog(win, name) {

@@ -1300,14 +1300,14 @@ input:focus-visible {
   font-size: 12.5px;
 }
 
-/* 단추가 있으면 양쪽 칸이 내용만큼은 넓어진다 (가운데 묶음이 필요한 만큼만 비킨다). 그래도 창이 좁으면
+/* 양쪽 칸이 내용만큼은 넓어져 아이콘이 눌리지 않게 한다 (가운데 묶음이 필요한 만큼만 비킨다). 그래도 창이 좁으면
    update.ts fitToolbar 가 단계별로 줄인다: 이미지·서명 이름 → '새 버전' 글자(점만) → 도구 이름 (좁은 창 모양) */
-#toolbar.has-update {
+#toolbar.fit-strict {
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
 }
 
 /* 단추가 눌려 좁아지는 대신 넘치게 해서, 넘치는지를 update.ts 가 잴 수 있게 한다 */
-#toolbar.has-update .tb-group > * {
+#toolbar.fit-strict .tb-group > * {
   flex-shrink: 0;
 }
 

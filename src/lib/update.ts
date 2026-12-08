@@ -7,11 +7,12 @@ import { $ } from './ui';
 
 let state: platform.UpdateState = { pending: null, notice: false };
 
-// 도구 막대는 기본 창(1280)에서도 거의 꽉 차 있어서(영어는 이미 꽉 참) '새 버전' 단추가 들어갈 자리를 단계별로 만든다.
-// 넘치지 않는 첫 단계를 고른다: 그대로 → 이미지·서명 이름 숨김 → 단추 글자 숨김(점만) → 도구 이름 숨김 (styles.css).
-// 다 안 되면(단추가 없어도 아이콘이 눌리는 아주 좁은 창) 가장 작은 모양에 원래 배치(눌림 허용)로 둔다.
+// 도구 막대는 기본 창(1280)에서도 OS 글꼴 폭(특히 Windows)이나 '새 버전' 단추 유무에 따라 꽉 찰 수 있어 단계별로 자리를 만든다.
+// 넘치지 않는 첫 단계를 고른다: 그대로 → 이미지·서명 이름 숨김 → (새 버전 단추 있으면) 단추 글자 숨김(점만) → 도구 이름 숨김 (styles.css).
+// 다 안 되면(아이콘이 눌리는 아주 좁은 창) 가장 작은 모양에 원래 배치(눌림 허용)로 둔다.
 const FIT_CLASSES = ['fit-labels', 'fit-compact', 'fit-tools'];
-const FIT_STEPS = [[], ['fit-labels'], ['fit-labels', 'fit-compact'], ['fit-labels', 'fit-tools'], ['fit-labels', 'fit-compact', 'fit-tools']];
+const FIT_STEPS_WITH_UPDATE = [[], ['fit-labels'], ['fit-labels', 'fit-compact'], ['fit-labels', 'fit-tools'], ['fit-labels', 'fit-compact', 'fit-tools']];
+const FIT_STEPS_PLAIN = [[], ['fit-labels'], ['fit-labels', 'fit-tools']];
 
 /** 묶음(왼쪽 · 가운데 · 오른쪽)마다 단추가 자기 칸 안에 있고, 도구 막대 밖으로 나가지 않는가 */
 function fits(bar: HTMLElement): boolean {
@@ -28,15 +29,15 @@ function fits(bar: HTMLElement): boolean {
 
 function fitToolbar() {
   const bar = $('#toolbar');
-  bar.classList.remove('has-update', ...FIT_CLASSES);
-  if ($('#update-btn').hidden) return;
-  bar.classList.add('has-update');
-  for (const step of FIT_STEPS) {
+  const steps = $('#update-btn').hidden ? FIT_STEPS_PLAIN : FIT_STEPS_WITH_UPDATE;
+  bar.classList.remove('fit-strict', ...FIT_CLASSES);
+  bar.classList.add('fit-strict');
+  for (const step of steps) {
     bar.classList.remove(...FIT_CLASSES);
     bar.classList.add(...step);
     if (fits(bar)) return;
   }
-  bar.classList.remove('has-update');
+  bar.classList.remove('fit-strict');
 }
 
 /** 메인이 보낸 상태를 그린다. 인자 없이 부르면 마지막 상태를 다시 그린다 (언어가 바뀔 때) */
@@ -109,8 +110,8 @@ function noticeContent(p: NonNullable<platform.UpdateState['pending']>): HTMLEle
 export function setupUpdate() {
   $('#update-btn').addEventListener('click', () => platform.updateAction('show'));
   platform.onUpdateState((s) => renderUpdate(s));
+  fitToolbar();
+  void document.fonts?.ready.then(() => fitToolbar());
   // 창 폭이 바뀌면 다시 맞춘다 (클래스를 바꿔도 도구 막대 크기는 그대로라 되먹임이 없다)
-  new ResizeObserver(() => {
-    if (state.pending) fitToolbar();
-  }).observe($('#toolbar'));
+  new ResizeObserver(() => fitToolbar()).observe($('#toolbar'));
 }
