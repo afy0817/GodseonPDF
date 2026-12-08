@@ -5,7 +5,7 @@
     <parameter name="version" required="true" />
   </parameters>
   <zip-file>
-    <pe-file path="setup.exe" product-name="GodseonPDF" product-version="${version}">
+    <pe-file path="setup.exe" product-name="Godseon PDF" product-version="${version}">
       <authenticode-sign />
     </pe-file>
   </zip-file>

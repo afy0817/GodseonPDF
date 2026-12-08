@@ -985,7 +985,7 @@ print(json.dumps({"bad": bad, "names": z.namelist()}))
   await win.screenshot({ path: path.join(out, '12-update-notice.png') });
   check(
     '새 버전 알림 (건너뛰기 · 릴리즈 노트 · 받기 · 닫기) + 도구 막대 단추',
-    ['새 버전 GodseonPDF 9.9.9', '지금 쓰는 버전 1.1.1 · 2026-12-03 공개', 'GodseonPDF-9.9.9-mac-arm64.dmg', '이 버전 건너뛰기', '릴리즈 노트', '받기', '닫기'].every((w) => noticeText.includes(w)) &&
+    ['새 버전 Godseon PDF 9.9.9', '지금 쓰는 버전 1.1.1 · 2026-12-03 공개', 'GodseonPDF-9.9.9-mac-arm64.dmg', '이 버전 건너뛰기', '릴리즈 노트', '받기', '닫기'].every((w) => noticeText.includes(w)) &&
       (await win.locator('#update-btn').isVisible()) &&
       btnTitle.includes('9.9.9'),
     noticeText,

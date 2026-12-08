@@ -1,4 +1,4 @@
-; GodseonPDF 윈도우 설치 파일 (Inno Setup 6)
+﻿; GodseonPDF 윈도우 설치 파일 (Inno Setup 6)
 ; 먼저 electron-builder 로 release\win-unpacked 를 만든 뒤 (npm run dist:win):
 ;   iscc /DAppVersion=1.2.3 packaging\windows\GodseonPDF.iss          (미리 릴리스는 /DAppVersion=1.2.3-beta /DAppNumVersion=1.2.3)
 ; 관리자 권한 없이 사용자 폴더(%LOCALAPPDATA%\Programs\GodseonPDF)에 설치한다.
@@ -18,12 +18,13 @@
 
 [Setup]
 AppId={{0B4FEF73-BBAC-4801-960C-6D927DBADE39}
-AppName=GodseonPDF
+AppName=Godseon PDF
 AppVersion={#AppVersion}
-AppVerName=GodseonPDF {#AppVersion}
+AppVerName=Godseon PDF {#AppVersion}
 AppPublisher=afy0817
 AppPublisherURL=https://github.com/afy0817/GodseonPDF
 AppSupportURL=https://github.com/afy0817/GodseonPDF/issues
+AppComments=글자 입력, 이미지 첨부, 형광펜, 표, 서명, 페이지 삭제를 지원하는 PDF 편집기 (PDF Editor)
 DefaultDirName={localappdata}\Programs\GodseonPDF
 DisableProgramGroupPage=yes
 DisableDirPage=auto
@@ -34,22 +35,22 @@ OutputDir=..\..\dist
 OutputBaseFilename=GodseonPDF-{#AppVersion}-windows-setup
 SetupIconFile=..\..\build\icon.ico
 UninstallDisplayIcon={app}\GodseonPDF.exe
-UninstallDisplayName=GodseonPDF
+UninstallDisplayName=Godseon PDF
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 ChangesAssociations=yes
-; 업데이트 설치 때 실행 중인 GodseonPDF 를 닫는다 (저장하지 않은 문서가 있으면 앱이 저장 여부를 묻는다)
+; 업데이트 설치 때 실행 중인 Godseon PDF 를 닫는다 (저장하지 않은 문서가 있으면 앱이 저장 여부를 묻는다)
 CloseApplications=yes
 RestartApplications=no
 ; 설치 파일·제거 프로그램의 버전 정보 (코드 서명이 제품 이름·버전을 확인한다)
 VersionInfoVersion={#AppNumVersion}
 VersionInfoTextVersion={#AppNumVersion}
-VersionInfoProductName=GodseonPDF
+VersionInfoProductName=Godseon PDF
 VersionInfoProductVersion={#AppNumVersion}
 VersionInfoProductTextVersion={#AppNumVersion}
 VersionInfoCompany=afy0817
-VersionInfoDescription=GodseonPDF Setup
+VersionInfoDescription=Godseon PDF Setup — PDF Editor
 VersionInfoCopyright=Copyright (c) 2026 afy0817. MIT License.
 #ifdef SignUninstaller
 SignedUninstaller=yes
@@ -66,30 +67,36 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [InstallDelete]
-; 이전 버전의 Electron 파일이 남지 않도록
+; 이전 버전의 Electron 파일과 옛 바로가기(GodseonPDF.lnk)가 남지 않도록
 Type: filesandordirs; Name: "{app}\resources"
 Type: filesandordirs; Name: "{app}\locales"
+Type: files; Name: "{userprograms}\GodseonPDF.lnk"
+Type: files; Name: "{userdesktop}\GodseonPDF.lnk"
 
 [Files]
 Source: "{#AppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\GodseonPDF"; Filename: "{app}\GodseonPDF.exe"
-Name: "{userdesktop}\GodseonPDF"; Filename: "{app}\GodseonPDF.exe"; Tasks: desktopicon
+; 시작 메뉴·바탕화면 바로가기: 공백을 넣어 Windows 검색에서 'pdf' 와 'godseon' 모두 매칭되게 한다 (UTF-8 BOM 파일)
+Name: "{userprograms}\Godseon PDF"; Filename: "{app}\GodseonPDF.exe"; Comment: "PDF 편집기 - 글자 입력, 이미지 첨부, 형광펜, 표, 서명, 페이지 삭제 (PDF Editor)"; AppUserModelID: "io.github.afy0817.godseonpdf"
+Name: "{userdesktop}\Godseon PDF"; Filename: "{app}\GodseonPDF.exe"; Comment: "PDF 편집기 - 글자 입력, 이미지 첨부, 형광펜, 표, 서명, 페이지 삭제 (PDF Editor)"; AppUserModelID: "io.github.afy0817.godseonpdf"; Tasks: desktopicon
 
 [Registry]
-; PDF 의 '연결 프로그램' 목록에 GodseonPDF 를 넣는다 (기본 앱은 바꾸지 않는다 — 사용자가 직접 고른다). 제거할 때 지운다.
+; PDF 의 '연결 프로그램' 목록에 Godseon PDF 를 넣는다 (기본 앱은 바꾸지 않는다 — 사용자가 직접 고른다). 제거할 때 지운다.
 Root: HKCU; Subkey: "Software\Classes\GodseonPDF.pdf"; ValueType: string; ValueName: ""; ValueData: "PDF Document"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\GodseonPDF.pdf"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "PDF Document"
 Root: HKCU; Subkey: "Software\Classes\GodseonPDF.pdf\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\GodseonPDF.exe,0"
 Root: HKCU; Subkey: "Software\Classes\GodseonPDF.pdf\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\GodseonPDF.exe"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "GodseonPDF.pdf"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\Applications\GodseonPDF.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "GodseonPDF"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Applications\GodseonPDF.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Godseon PDF"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Applications\GodseonPDF.exe"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "PDF 편집기 - 글자 입력, 이미지 첨부, 형광펜, 표, 서명, 페이지 삭제 (PDF Editor)"
 Root: HKCU; Subkey: "Software\Classes\Applications\GodseonPDF.exe\SupportedTypes"; ValueType: string; ValueName: ".pdf"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Applications\GodseonPDF.exe\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\GodseonPDF.exe"" ""%1"""
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\GodseonPDF.exe"; ValueType: string; ValueName: ""; ValueData: "{app}\GodseonPDF.exe"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\GodseonPDF.exe"; ValueType: string; ValueName: "Path"; ValueData: "{app}"
 
 [Run]
-; 설명 문구는 Inno Setup 기본 번역(LaunchProgram)을 쓴다 — 이 파일은 BOM 없는 UTF-8 이라 한글을 직접 쓰면 깨질 수 있다
-Filename: "{app}\GodseonPDF.exe"; Description: "{cm:LaunchProgram,GodseonPDF}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\GodseonPDF.exe"; Description: "{cm:LaunchProgram,Godseon PDF}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Electron 이 만드는 캐시·설정 폴더 (사용자가 편집한 PDF 는 건드리지 않는다)

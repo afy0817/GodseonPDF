@@ -12,15 +12,17 @@ const { createSettings } = require('./settings.cjs');
 const { createSignatureStore } = require('./signatures.cjs');
 const update = require('./update.cjs');
 
-const APP_NAME = 'GodseonPDF';
+const APP_NAME = 'Godseon PDF';
+const DATA_DIR_NAME = 'GodseonPDF';
 const IS_MAC = process.platform === 'darwin';
 const DEV_URL = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
 const RENDERER_DIR = path.join(__dirname, '..', 'dist', 'renderer');
 const APP_URL = 'app://bundle/index.html';
 
 app.setName(APP_NAME);
-// 자동 테스트가 사용자 설정을 건드리지 않도록 따로 지정할 수 있다
-if (process.env.GODSEON_USER_DATA) app.setPath('userData', process.env.GODSEON_USER_DATA);
+if (process.platform === 'win32') app.setAppUserModelId('io.github.afy0817.godseonpdf');
+// 기존 사용자 데이터(서명 · 추가 글꼴 · 설정)가 유지되도록 데이터 폴더는 GodseonPDF 로 고정한다
+app.setPath('userData', process.env.GODSEON_USER_DATA || path.join(app.getPath('appData'), DATA_DIR_NAME));
 
 // 렌더러는 file:// 대신 전용 app:// 프로토콜로 불러온다 (Worker, fetch, ES 모듈이 안정적으로 동작).
 protocol.registerSchemesAsPrivileged([

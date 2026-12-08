@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import electronPath from 'electron';
 
-const NAME = 'GodseonPDF';
+const NAME = 'Godseon PDF';
 
 function makeIcns(png, out) {
   const set = fs.mkdtempSync(path.join(os.tmpdir(), 'godseon-icon-')) + '/icon.iconset';

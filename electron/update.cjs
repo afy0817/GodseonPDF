@@ -55,15 +55,19 @@ function releaseOf(json) {
 }
 
 /**
- * 윈도우 설치판인가: Inno Setup 이 까는 곳(%LOCALAPPDATA%\Programs\GodseonPDF) 아래이거나,
+ * 윈도우 설치판인가: Inno Setup 이 까는 곳(%LOCALAPPDATA%\Programs\GodseonPDF 또는 Godseon PDF) 아래이거나,
  * 실행 파일 옆에 제거 프로그램(unins000.exe — 설치할 때 폴더를 바꿔도 생긴다)이 있으면. 아니면 휴대용(zip 을 푼 폴더).
  */
 function isWindowsInstall({ execPath, localAppData, hasUninstaller }) {
   if (hasUninstaller) return true;
   if (!execPath || !localAppData) return false;
-  const dir = path.win32.resolve(localAppData, 'Programs', APP).toLowerCase();
-  const rel = path.win32.relative(dir, path.win32.resolve(execPath).toLowerCase());
-  return !!rel && !rel.startsWith('..') && !path.win32.isAbsolute(rel);
+  const resolvedExe = path.win32.resolve(execPath).toLowerCase();
+  for (const folder of [APP, 'Godseon PDF']) {
+    const dir = path.win32.resolve(localAppData, 'Programs', folder).toLowerCase();
+    const rel = path.win32.relative(dir, resolvedExe);
+    if (rel && !rel.startsWith('..') && !path.win32.isAbsolute(rel)) return true;
+  }
+  return false;
 }
 
 /** 이 OS · 아키텍처 · 설치 방식에 맞는 릴리즈 파일 이름의 끝 (.github/workflows/build.yml 이 올리는 이름). 못 고르면 null */

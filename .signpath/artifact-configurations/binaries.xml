@@ -7,10 +7,10 @@
     <parameter name="version" required="true" />
   </parameters>
   <zip-file>
-    <pe-file path="GodseonPDF.exe" product-name="GodseonPDF" product-version="${version}">
+    <pe-file path="GodseonPDF.exe" product-name="Godseon PDF" product-version="${version}">
       <authenticode-sign />
     </pe-file>
-    <pe-file path="uninstaller.exe" product-name="GodseonPDF" product-version="${version}">
+    <pe-file path="uninstaller.exe" product-name="Godseon PDF" product-version="${version}">
       <authenticode-sign />
     </pe-file>
   </zip-file>

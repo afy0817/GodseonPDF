@@ -29,7 +29,7 @@ const {
   updateDialog,
 } = update;
 
-const T = (lang) => (key, params) => i18n.translate(lang, key, { app: 'GodseonPDF', ...params });
+const T = (lang) => (key, params) => i18n.translate(lang, key, { app: 'Godseon PDF', ...params });
 const ko = T('ko');
 const en = T('en');
 
@@ -116,6 +116,7 @@ test('윈도우 설치판 판단: 설치 폴더 아래이거나 제거 프로그
   const local = 'C:\\Users\\me\\AppData\\Local';
   const env = (execPath, extra = {}) => ({ execPath, localAppData: local, ...extra });
   assert.equal(isWindowsInstall(env(`${local}\\Programs\\GodseonPDF\\GodseonPDF.exe`)), true);
+  assert.equal(isWindowsInstall(env(`${local}\\Programs\\Godseon PDF\\GodseonPDF.exe`)), true, '공백 포함 설치 폴더');
   assert.equal(isWindowsInstall(env('c:\\users\\ME\\appdata\\local\\programs\\godseonpdf\\GodseonPDF.exe')), true, '대소문자 무시');
   assert.equal(isWindowsInstall(env(`${local}\\Programs\\GodseonPDF-old\\GodseonPDF.exe`)), false, '이름이 비슷한 옆 폴더');
   assert.equal(isWindowsInstall(env(`${local}\\Programs\\GodseonPDF`)), false, '폴더 자체');
@@ -151,7 +152,7 @@ test('업데이트 대화상자 (한국어): 새 버전 · 건너뛴 버전 · �
   const actions = (d) => d.buttons.map((b) => b.action);
 
   const fresh = updateDialog(ko, done, '1.1.1', null, true, mac);
-  assert.equal(fresh.message, '새 버전 GodseonPDF 1.2.0');
+  assert.equal(fresh.message, '새 버전 Godseon PDF 1.2.0');
   assert.deepEqual(fresh.detail.split('\n\n'), [
     '지금 쓰는 버전 1.1.1 · 2026-12-03 공개',
     '받기를 누르면 이 컴퓨터용 설치 파일(GodseonPDF-1.2.0-mac-arm64.dmg)을 기본 브라우저로 내려받습니다. 받은 파일로 설치해도 서명 서랍 · 추가한 글꼴 · 설정은 그대로입니다.',
@@ -175,13 +176,13 @@ test('업데이트 대화상자 (한국어): 새 버전 · 건너뛴 버전 · �
   assert.equal(noDate.detail.split('\n\n')[0], '지금 쓰는 버전 1.1.1');
 
   const latest = updateDialog(ko, done, '1.2.0', null, true, mac);
-  assert.deepEqual([latest.type, latest.message, latest.detail.split('\n\n')[0]], ['info', 'GodseonPDF 1.2.0 — 최신 버전입니다', '09:05에 GitHub 릴리즈에서 확인']);
+  assert.deepEqual([latest.type, latest.message, latest.detail.split('\n\n')[0]], ['info', 'Godseon PDF 1.2.0 — 최신 버전입니다', '09:05에 GitHub 릴리즈에서 확인']);
   assert.deepEqual([labels(latest), actions(latest)], [['확인'], ['close']]);
-  assert.equal(updateDialog(ko, { state: 'done', release: null, at }, '1.1.1', null, true, mac).message, 'GodseonPDF 1.1.1 — 최신 버전입니다', '릴리즈 없음: 새 버전 없음');
+  assert.equal(updateDialog(ko, { state: 'done', release: null, at }, '1.1.1', null, true, mac).message, 'Godseon PDF 1.1.1 — 최신 버전입니다', '릴리즈 없음: 새 버전 없음');
 
   const failed = updateDialog(ko, { state: 'failed', detail: 'HTTP 403', at }, '1.1.1', null, true, mac);
   assert.deepEqual([failed.type, failed.message], ['warning', '새 버전을 확인하지 못했습니다']);
-  assert.deepEqual(failed.detail.split('\n\n').slice(0, 2), ['확인하지 못했습니다 (HTTP 403) — 인터넷 연결을 확인하고 다시 시도하세요.', '지금 쓰는 버전: GodseonPDF 1.1.1']);
+  assert.deepEqual(failed.detail.split('\n\n').slice(0, 2), ['확인하지 못했습니다 (HTTP 403) — 인터넷 연결을 확인하고 다시 시도하세요.', '지금 쓰는 버전: Godseon PDF 1.1.1']);
   assert.deepEqual([actions(failed), failed.defaultId, failed.cancelId], [['retry', 'close'], 0, 1]);
 
   const off = updateDialog(ko, { state: 'idle' }, '1.1.1', null, false, mac);
@@ -191,7 +192,7 @@ test('업데이트 대화상자 (한국어): 새 버전 · 건너뛴 버전 · �
 
 test('업데이트 대화상자 (English): 한글이 섞이지 않는다', () => {
   const fresh = updateDialog(en, done, '1.1.1', null, true, mac);
-  assert.equal(fresh.message, 'New version GodseonPDF 1.2.0');
+  assert.equal(fresh.message, 'New version Godseon PDF 1.2.0');
   assert.equal(fresh.detail.split('\n\n')[0], 'You have 1.1.1 · released 2026-12-03');
   assert.deepEqual(
     fresh.buttons.map((b) => b.label),

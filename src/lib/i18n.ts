@@ -264,7 +264,7 @@ const ko = {
   'toast.sigRemoved': '서명을 서랍에서 지웠습니다.',
   'toast.sigLoadFailed': '저장해 둔 서명을 불러오지 못했습니다: {msg}',
   // 업데이트 확인 (src/lib/update.ts — 켤 때 알림, 도구 막대 '새 버전' 단추)
-  'update.noticeTitle': '새 버전 GodseonPDF {version}',
+  'update.noticeTitle': '새 버전 Godseon PDF {version}',
   'update.noticeDate': '지금 쓰는 버전 {current} · {date} 공개',
   'update.noticeNoDate': '지금 쓰는 버전 {current}',
   'update.noticeFile': '받기는 이 컴퓨터용 설치 파일({file})을 기본 브라우저로 내려받습니다.',
@@ -530,7 +530,7 @@ const en: Record<Key, string> = {
   'toast.sigSaveFailed': 'Could not save the signature: {msg}',
   'toast.sigRemoved': 'Signature removed.',
   'toast.sigLoadFailed': 'Could not load saved signatures: {msg}',
-  'update.noticeTitle': 'New version GodseonPDF {version}',
+  'update.noticeTitle': 'New version Godseon PDF {version}',
   'update.noticeDate': 'You have {current} · released {date}',
   'update.noticeNoDate': 'You have {current}',
   'update.noticeFile': "Download saves this computer's installer ({file}) through your default browser.",

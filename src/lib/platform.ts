@@ -260,7 +260,7 @@ export async function confirmUnsaved(docName: string): Promise<'save' | 'discard
 
 export function setDocState(state: { dirty: boolean; hasDocument: boolean; title: string; path: string | null }) {
   if (api) api.setDocState(state);
-  else document.title = state.hasDocument ? `${state.dirty ? '● ' : ''}${state.title} — GodseonPDF` : 'GodseonPDF';
+  else document.title = state.hasDocument ? `${state.dirty ? '● ' : ''}${state.title} — Godseon PDF` : 'Godseon PDF';
 }
 
 export function ready() {

@@ -71,7 +71,7 @@ function pushDocState() {
   const dirty = !!doc && E.isDirty();
   platform.setDocState({ dirty, hasDocument: !!doc, title: doc?.name ?? '', path: doc?.path ?? null });
   const title = $('#doc-title');
-  title.textContent = doc ? doc.name : 'GodseonPDF';
+  title.textContent = doc ? doc.name : 'Godseon PDF';
   title.title = doc?.path ?? doc?.name ?? '';
   title.classList.toggle('dirty', dirty);
 }

@@ -4,7 +4,7 @@
 #   pnpm run dist:win   → release/win-unpacked (실행 파일 폴더). 설치 파일은 GodseonSync 와 같이
 #                         Inno Setup(packaging/windows/GodseonPDF.iss)으로 만들고, 코드 서명은 GitHub Actions 의 SignPath 로 한다.
 appId: io.github.afy0817.godseonpdf
-productName: GodseonPDF
+productName: Godseon PDF
 copyright: Copyright (c) 2026 afy0817
 directories:
   output: release
@@ -33,13 +33,34 @@ mac:
   icon: build/icon.png
   identity: null # electron-builder 내장 서명은 건너뛰고 scripts/after-pack.cjs 에서 서명
   darkModeSupport: true
+  extendInfo:
+    CFBundleName: Godseon PDF
+    CFBundleDisplayName: Godseon PDF
+    CFBundleGetInfoString: "Godseon PDF — PDF 편집기 (PDF Editor: text, image, highlight, table, signature, page delete)"
+    MDItemKeywords:
+      - PDF
+      - PDF Editor
+      - PDF Viewer
+      - PDF 편집기
+      - PDF 뷰어
+      - Godseon PDF
+      - GodseonPDF
+      - 갓선 PDF
+      - 갓선PDF
+      - Highlight
+      - Signature
+      - Table
+      - 형광펜
+      - 서명
+      - 표
   target:
     - target: dmg
       arch: [arm64, x64]
-  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  artifactName: GodseonPDF-${version}-mac-${arch}.${ext}
 
 win:
   icon: build/icon.ico
+  executableName: GodseonPDF
   target:
     - target: dir
       arch: [x64]
@@ -48,11 +69,22 @@ linux:
   icon: build/icon.png
   category: Office
   executableName: godseonpdf
-  synopsis: PDF editor - text, images, highlighter, tables, page deletion
+  synopsis: "PDF editor — text, images, highlights, tables, signatures, and page deletion"
+  description: "Godseon PDF — Cross-platform PDF editor supporting text, images, highlights, tables, signatures, and page deletion. (글자 입력, 이미지 첨부, 형광펜, 표, 서명, 페이지 삭제를 지원하는 PDF 편집기)"
   maintainer: afy0817 <afy0817@users.noreply.github.com>
+  desktop:
+    entry:
+      Name: Godseon PDF
+      Name[ko]: Godseon PDF
+      GenericName: PDF Editor
+      GenericName[ko]: PDF 편집기
+      Comment: Edit PDF files with text, images, highlights, tables, signatures, and page deletion
+      Comment[ko]: 글자 입력, 이미지 첨부, 형광펜, 표, 서명, 페이지 삭제를 지원하는 PDF 편집기
+      Keywords: PDF;Editor;Viewer;Annotate;Highlight;Sign;Signature;Table;Godseon PDF;GodseonPDF;갓선 PDF;갓선PDF;
+      Keywords[ko]: PDF;편집기;뷰어;주석;형광펜;서명;표;글자;이미지;갓선;갓선 PDF;갓선PDF;Godseon PDF;GodseonPDF;
   target:
     - target: AppImage
       arch: [x64, arm64]
     - target: deb
       arch: [x64, arm64]
-  artifactName: ${productName}-${version}-linux-${arch}.${ext}
+  artifactName: GodseonPDF-${version}-linux-${arch}.${ext}
