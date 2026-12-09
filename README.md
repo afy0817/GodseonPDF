@@ -32,14 +32,12 @@
 | OS | 파일 |
 | --- | --- |
 | macOS | `GodseonPDF-<버전>-mac-arm64.dmg` (Apple 실리콘) / `-mac-x64.dmg` (인텔) |
-| Windows | `GodseonPDF-<버전>-windows-setup.exe` (설치) / `-windows-portable.zip` (압축만 풀어서 실행) |
+| Windows | **Microsoft Store** (MSIX — Microsoft 인증·서명) |
 | Ubuntu | `GodseonPDF-<버전>-linux-*.deb` (권장) / `.AppImage` |
 
 - **macOS**: 처음 열 때 "확인되지 않은 개발자" 라고 나오면 **시스템 설정 › 개인정보 보호 및 보안** 에서 **그래도 열기** 를 누릅니다
   (Apple 공증 전이라 처음 한 번만 허용이 필요합니다. 릴리즈 빌드는 고정 자체 서명 인증서로 서명되어 업데이트 후에도 폴더 접근 권한이 유지됩니다).
-- **Windows**: 코드 서명이 붙기 전 릴리스는 SmartScreen 이 막으면 **추가 정보 › 실행** 을 누릅니다.
-  서명이 붙었는지는 `GodseonPDF.exe` 속성 › **디지털 서명** 에 'SignPath Foundation' 이 있는지로 봅니다 ([Code signing policy](#code-signing-policy)).
-  설치는 관리자 권한 없이 사용자 폴더(`%LOCALAPPDATA%\Programs\GodseonPDF`)에 되고, PDF 의 '연결 프로그램' 목록에 들어갑니다.
+- **Windows**: Microsoft Store 에서 설치합니다 (MSIX 패키지, Microsoft 인증·서명 및 자동 업데이트 적용). PDF 의 '연결 프로그램' 목록에 자동 등록됩니다.
 - **Ubuntu**: `sudo apt install ./GodseonPDF-*.deb`. AppImage 는 Ubuntu 24.04 이상에서 보안 설정(AppArmor) 때문에 바로 실행되지 않을 수 있어 deb 를 권합니다.
 
 ## 사용법
@@ -106,8 +104,8 @@ macOS 의 개발 모드는 이름·아이콘을 GodseonPDF 로 바꾼 Electron �
 ```bash
 pnpm run dist:mac    # release/GodseonPDF-<버전>-mac-<arch>.dmg (기본 ad-hoc, MACOS_SIGNING_IDENTITY 설정 시 해당 인증서 서명)
 pnpm run dist:linux  # release/*.AppImage, *.deb (x64, arm64)
-pnpm run dist:win    # release/win-unpacked → 설치 파일은 Inno Setup 으로:
-                     #   iscc /DAppVersion=1.0.0 packaging\windows\GodseonPDF.iss
+pnpm run dist:win    # release/win-unpacked → MSIX 패키징:
+                     #   node scripts/pack-msix.mjs → dist/GodseonPDF-<버전>-x64.msix
 ```
 
 릴리스: 버전 태그를 push 하면 GitHub Actions(`.github/workflows/build.yml`)가 세 OS 를 빌드해 Release 를 만듭니다.
@@ -118,18 +116,15 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-### 윈도우 코드 서명 (SignPath Foundation)
+### 윈도우 배포 (Microsoft Store · MSIX)
 
-GodseonSync 와 같은 방식입니다. 저장소에 아래 값이 있을 때만 서명하고, 없으면 서명 없이 빌드합니다.
+Windows 는 MSIX 패키지로만 배포하며, Microsoft Store 인증을 통과하면 Microsoft 인증서로 서명됩니다.
 
-1. [SignPath Foundation](https://signpath.org) 에 GodseonPDF 프로젝트를 등록합니다 (오픈 소스 무료). 프로젝트 slug `GodseonPDF`, 서명 정책 slug `release-signing`.
-2. SignPath 프로젝트에 아티팩트 설정 두 개를 만듭니다: `binaries` ← `.signpath/artifact-configurations/binaries.xml`, `installer` ← `installer.xml`.
-3. GitHub 저장소 **Settings › Secrets and variables › Actions**: Secret `SIGNPATH_API_TOKEN`, Variable `SIGNPATH_ORGANIZATION_ID`
-   (slug 가 다르면 Variable `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`).
-4. 태그를 push 하면 릴리스마다 서명 요청이 두 번 갑니다 — ① `GodseonPDF.exe` + 제거 프로그램 ② 설치 파일. SignPath 에서 승인하면 이어서 진행됩니다.
-
-SignPath 는 실행 파일의 제품 이름(`GodseonPDF`)과 제품 버전(태그의 숫자 부분, 예: `v1.1.0-beta` → `1.1.0`)을 확인합니다.
-워크플로가 package.json 의 `shortVersionWindows` 에 그 값을 넣고, `scripts/after-sign.cjs` 가 실행 파일의 ProductVersion 문자열을 맞춥니다.
+1. GitHub Actions(`.github/workflows/build.yml`)는 `v*` 태그마다 `release/win-unpacked` + `packaging/windows/AppxManifest.xml` + `packaging/windows/assets/` 로 `GodseonPDF-<버전>-x64.msix` 를 만들어 워크플로 아티팩트(`msix-windows`)에 보관합니다.
+2. Partner Center 에서 앱 이름을 예약하고 첫 1회 제출(설명 · 스크린샷 · `runFullTrust` 사유)을 마친 뒤, Microsoft Entra ID 앱을 연결하고 GitHub 저장소에 아래 값을 넣으면 이후 정식 태그 push 마다 `msstore-cli` 로 자동 제출됩니다:
+   - Secrets: `MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`
+   - Variables: `MSSTORE_PRODUCT_ID` (선택 오버라이드: `MSSTORE_IDENTITY_NAME`, `MSSTORE_PUBLISHER`, `MSSTORE_PUBLISHER_DISPLAY_NAME`, `MSSTORE_SELLER_ID`)
+3. Microsoft Store(MSIX) 실행 시 `process.windowsStore` 를 자동 감지해 앱 내 GitHub 업데이트 확인·알림·메뉴를 숨깁니다(업데이트는 Store 가 관리).
 
 ### macOS 코드 서명
 
@@ -162,20 +157,9 @@ src/lib/imageExport.ts / exportDialog.ts / zip.ts   이미지로 내보내기 (�
 src/lib/signaturePad.ts / signatures.ts             서명 그리기(여백 자르기·투명 PNG), 서명 서랍(끌어다 놓기)
 src/lib/update.ts      켤 때 새 버전 알림, 도구 막대 '새 버전' 단추
 electron/signatures.cjs  서명 서랍 저장 (앱 데이터 폴더)
-packaging/windows/     Inno Setup 스크립트
-.signpath/             SignPath 아티팩트 설정
+packaging/windows/     MSIX 매니페스트(AppxManifest.xml) 및 타일 자산
+scripts/pack-msix.mjs  MSIX 스테이징 · MakeAppx 패키징 스크립트
 ```
-
-## Code signing policy
-
-윈도우 배포 파일(`GodseonPDF.exe`, 설치 파일, 제거 프로그램)은 SignPath Foundation 인증서로 코드 서명합니다.
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- 서명하는 파일은 이 저장소의 소스로 GitHub Actions 가 빌드한 것뿐이고, 릴리스마다 승인자가 서명 요청을 직접 승인합니다.
-- Committers and reviewers: [afy0817](https://github.com/afy0817)
-- Approvers: [afy0817](https://github.com/afy0817)
-- 개인정보: GodseonPDF 는 파일 내용 · 사용 정보를 네트워크로 보내지 않습니다. 켤 때 GitHub 에 새 버전이 있는지만 묻습니다
-  (**도움말 › 켤 때 새 버전 확인** 으로 끌 수 있음) — [개인정보처리방침](PRIVACY.md).
 
 ## 라이선스
 
@@ -216,5 +200,5 @@ GodseonPDF is a lightweight PDF editor for macOS, Windows and Ubuntu. The interf
 Edits are written into the page content when you save, so they look the same in every PDF viewer. While the app stays open you can keep
 editing and re-saving; once a saved file is reopened, earlier edits are regular PDF content. Download from
 [Releases](https://github.com/afy0817/GodseonPDF/releases). On macOS, use **System Settings › Privacy & Security › Open Anyway** on first launch (release builds are signed with a persistent self-signed certificate without Apple notarization so folder permissions survive updates);
-on Windows, **More info › Run anyway** for releases without a code signature. No file or usage information is sent over the network; at start the
+on Windows, install from the **Microsoft Store** (MSIX, certified and signed by Microsoft; updates are managed by the Store so the in-app GitHub update check is hidden). No file or usage information is sent over the network; on macOS and Linux, at start the
 app only asks GitHub whether a new version exists (you can turn this off in the Help menu) — see the [privacy policy](PRIVACY.md).

@@ -1,8 +1,8 @@
 # electron-builder 설정
 #   pnpm run dist:mac   → release/GodseonPDF-<버전>-mac-<arm64|x64>.dmg   (scripts/after-pack.cjs 로 고정 인증서 또는 ad-hoc 서명)
 #   pnpm run dist:linux → release/GodseonPDF-<버전>-linux-<arch>.AppImage / .deb
-#   pnpm run dist:win   → release/win-unpacked (실행 파일 폴더). 설치 파일은 GodseonSync 와 같이
-#                         Inno Setup(packaging/windows/GodseonPDF.iss)으로 만들고, 코드 서명은 GitHub Actions 의 SignPath 로 한다.
+#   pnpm run dist:win   → release/win-unpacked (실행 파일 폴더). 배포 패키지는 packaging/windows/AppxManifest.xml 과
+#                         scripts/pack-msix.mjs 로 MSIX(.msix)를 만들어 Microsoft Store 로 배포한다.
 appId: io.github.afy0817.godseonpdf
 productName: Godseon PDF
 copyright: Copyright (c) 2026 afy0817

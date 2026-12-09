@@ -13,6 +13,7 @@ const { createSignatureStore } = require('./signatures.cjs');
 const update = require('./update.cjs');
 
 const APP_NAME = 'Godseon PDF';
+const IS_STORE_APP = Boolean(process.windowsStore);
 const DATA_DIR_NAME = 'GodseonPDF';
 const IS_MAC = process.platform === 'darwin';
 const DEV_URL = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
@@ -123,11 +124,13 @@ function updateEnv() {
 }
 
 function updateUi() {
+  if (IS_STORE_APP) return { pending: null, notice: false };
   return update.uiState(updateCheck, app.getVersion(), updatePrefs().skipped, updateNoticeOpen, updateEnv());
 }
 
 /** 모든 창의 알림 · 도구 막대 단추와 도움말 메뉴를 지금 상태로 */
 function broadcastUpdate() {
+  if (IS_STORE_APP) return;
   const state = updateUi();
   for (const win of windows.keys()) send(win, 'update:state', state);
   buildMenu();
@@ -135,6 +138,7 @@ function broadcastUpdate() {
 
 /** GitHub 에 한 번 묻는다. 이미 묻는 중이면 그 결과를 기다린다 */
 function checkForUpdate(atStart) {
+  if (IS_STORE_APP) return Promise.resolve();
   if (updateRunning) return updateRunning;
   updateCheck = { state: 'checking' };
   buildMenu();
@@ -540,10 +544,14 @@ function buildMenu() {
     label: T('menu.help'),
     submenu: [
       { label: T('menu.about'), click: () => app.showAboutPanel() },
-      { type: 'separator' },
-      ...(pending ? [{ label: T('menu.updateAvailable', { version: pending.version }), click: (_item, win) => void showUpdateDialog(win) }] : []),
-      { label: T(checking ? 'menu.checkingUpdate' : 'menu.checkUpdate'), enabled: !checking, click: (_item, win) => void checkUpdateNow(win) },
-      { label: T('menu.updateAtStart'), type: 'checkbox', checked: prefs.auto, click: (item) => setUpdateAtStart(item.checked) },
+      ...(IS_STORE_APP
+        ? []
+        : [
+            { type: 'separator' },
+            ...(pending ? [{ label: T('menu.updateAvailable', { version: pending.version }), click: (_item, win) => void showUpdateDialog(win) }] : []),
+            { label: T(checking ? 'menu.checkingUpdate' : 'menu.checkUpdate'), enabled: !checking, click: (_item, win) => void checkUpdateNow(win) },
+            { label: T('menu.updateAtStart'), type: 'checkbox', checked: prefs.auto, click: (item) => setUpdateAtStart(item.checked) },
+          ]),
     ],
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -784,6 +792,7 @@ function registerIpc() {
 
   // 업데이트 알림 · 도구 막대 '새 버전' 단추. 화면은 동작 이름만 보내고, 여는 주소는 메인이 고른다 (GitHub 만)
   ipcMain.on('update:action', (event, action) => {
+    if (IS_STORE_APP) return;
     if (action === 'download' || action === 'notes') openUpdateLink(action);
     else if (action === 'show') void showUpdateDialog(winOf(event));
     else if (action === 'dismiss') {
@@ -908,6 +917,6 @@ if (!app.requestSingleInstanceLock()) {
     if (initial.length) initial.forEach(openPath);
     else createWindow();
 
-    if (process.env.GODSEON_NO_UPDATE_CHECK !== '1' && updatePrefs().auto) void checkForUpdate(true);
+    if (!IS_STORE_APP && process.env.GODSEON_NO_UPDATE_CHECK !== '1' && updatePrefs().auto) void checkForUpdate(true);
   });
 }
