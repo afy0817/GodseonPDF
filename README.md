@@ -20,24 +20,24 @@
   폴더에 낱장으로 저장합니다. 넣은 글자·이미지·형광펜·표도 함께 들어갑니다.
 - 실행 취소/다시 실행, 확대/축소, 암호 걸린 PDF 열기, 한글 문서(CMap) 표시.
 - **문서 전체 글꼴 바꾸기 (실험 기능)** — 모든 글자를 나눔고딕·나눔명조로 다시 씁니다. 결과는 저장 전에 확인하고 실행 취소할 수 있습니다.
-- **앱 업데이트** — 켤 때 지금 버전과 GitHub 의 최신 릴리즈를 견줍니다. 새 버전이 있으면 화면 오른쪽 아래 알림과 도구 막대 오른쪽 끝의
+- **앱 업데이트** — macOS · Linux 에서는 켤 때 지금 버전과 GitHub 의 최신 릴리즈를 견줍니다. 새 버전이 있으면 화면 오른쪽 아래 알림과 도구 막대 오른쪽 끝의
   **새 버전** 단추로 알려 주고, **받기**(이 컴퓨터용 설치 파일을 브라우저로 — 맞는 파일이 없으면 릴리즈 페이지) · **릴리즈 노트** · **이 버전 건너뛰기** 를 고릅니다.
   앱 안에서 내려받아 설치하지는 않습니다. **도움말 › 켤 때 새 버전 확인** 을 끄면 **도움말 › 업데이트 확인…** 을 누를 때만 묻습니다
-  (GitHub 에 요청 하나 — [개인정보처리방침](PRIVACY.md)).
+  (GitHub 에 요청 하나 — [개인정보처리방침](PRIVACY.md)). Windows(Microsoft Store) 는 Store 가 업데이트를 관리하므로 앱 내 업데이트 확인·알림·메뉴가 숨겨집니다.
 
 ## 설치
 
-[Releases](https://github.com/afy0817/GodseonPDF/releases) 에서 내려받습니다.
+macOS · Ubuntu 는 [Releases](https://github.com/afy0817/GodseonPDF/releases) 에서, Windows 는 **[Microsoft Store](https://apps.microsoft.com/detail/9N8J61P23ZDC)** 에서 설치합니다.
 
-| OS | 파일 |
+| OS | 파일 / 설치처 |
 | --- | --- |
 | macOS | `GodseonPDF-<버전>-mac-arm64.dmg` (Apple 실리콘) / `-mac-x64.dmg` (인텔) |
-| Windows | **Microsoft Store** (MSIX — Microsoft 인증·서명) |
+| Windows | **[Microsoft Store](https://apps.microsoft.com/detail/9N8J61P23ZDC)** (MSIX — Microsoft 인증·서명) |
 | Ubuntu | `GodseonPDF-<버전>-linux-*.deb` (권장) / `.AppImage` |
 
 - **macOS**: 처음 열 때 "확인되지 않은 개발자" 라고 나오면 **시스템 설정 › 개인정보 보호 및 보안** 에서 **그래도 열기** 를 누릅니다
   (Apple 공증 전이라 처음 한 번만 허용이 필요합니다. 릴리즈 빌드는 고정 자체 서명 인증서로 서명되어 업데이트 후에도 폴더 접근 권한이 유지됩니다).
-- **Windows**: Microsoft Store 에서 설치합니다 (MSIX 패키지, Microsoft 인증·서명 및 자동 업데이트 적용). PDF 의 '연결 프로그램' 목록에 자동 등록됩니다.
+- **Windows**: [Microsoft Store](https://apps.microsoft.com/detail/9N8J61P23ZDC) 에서 설치합니다 (MSIX 패키지, Microsoft 인증·서명 및 자동 업데이트 적용). PDF 의 '연결 프로그램' 목록에 자동 등록됩니다.
 - **Ubuntu**: `sudo apt install ./GodseonPDF-*.deb`. AppImage 는 Ubuntu 24.04 이상에서 보안 설정(AppArmor) 때문에 바로 실행되지 않을 수 있어 deb 를 권합니다.
 
 ## 사용법
@@ -60,7 +60,7 @@
 | 이미지로 저장 | 페이지 목록에서 페이지를 고르고(⌘/Ctrl·Shift+클릭) **이미지로 저장** 버튼 또는 **파일 › 이미지로 내보내기…**(⌘/Ctrl+Shift+E). 고른 페이지·현재 페이지·전체·직접 지정(예: `1-3, 5, 8-`) 중에서 고르고, 형식(PNG/JPG)·해상도·저장 방법(ZIP 하나 / 폴더에 낱장)을 정합니다. 파일 이름은 `문서이름_p01.png` 처럼 페이지 번호가 붙습니다 |
 | 확대/축소 | ⌘/Ctrl + `=` / `-`, ⌘/Ctrl+0(실제 크기), ⌘/Ctrl+9(폭 맞춤), ⌘/Ctrl+휠·트랙패드 확대 |
 | 언어 | 도구 막대 오른쪽 끝 언어 버튼, 또는 **보기 › Language / 언어**. 처음에는 OS 언어를 따릅니다 |
-| 업데이트 | **도움말 › 업데이트 확인…** → 최신 버전인지, 새 버전이면 **받기** · **릴리즈 노트** · **이 버전 건너뛰기**(취소도 여기서). 켤 때 알림은 **닫기** 를 누르면 이번 실행 동안 숨고, 건너뛴 버전은 더 새 버전이 나올 때까지 알리지 않습니다. 켤 때 확인은 **도움말 › 켤 때 새 버전 확인** (또는 업데이트 대화상자의 체크) |
+| 업데이트 | macOS · Linux: **도움말 › 업데이트 확인…** → 최신 버전인지, 새 버전이면 **받기** · **릴리즈 노트** · **이 버전 건너뛰기**(취소도 여기서). 켤 때 알림은 **닫기** 를 누르면 이번 실행 동안 숨고, 건너뛴 버전은 더 새 버전이 나올 때까지 알리지 않습니다. 켤 때 확인은 **도움말 › 켤 때 새 버전 확인** (또는 업데이트 대화상자의 체크). Windows(Microsoft Store) 는 Store 가 업데이트를 관리해 앱 내 업데이트 메뉴가 숨겨집니다 |
 
 ### 저장 방식과 주의할 점
 
@@ -97,7 +97,7 @@ pnpm run test:unit   # 원래 글자 지우기(내용 스트림 편집)·ZIP 작
 pnpm run test:e2e    # 실제 앱을 띄워 편집·저장을 끝까지 검사 (pnpm run build 후, poppler 의 pdftoppm·pdftotext 필요)
 ```
 
-macOS 의 개발 모드는 이름·아이콘을 GodseonPDF 로 바꾼 Electron 사본(`node_modules/.cache/godseon-dev`)으로 실행해서 메뉴 막대·Dock 에 "Electron" 대신 GodseonPDF 가 보입니다.
+macOS 의 개발 모드는 이름·아이콘을 Godseon PDF 로 바꾼 Electron 사본(`node_modules/.cache/godseon-dev`)으로 실행해서 메뉴 막대·Dock 에 "Electron" 대신 Godseon PDF 가 보입니다.
 
 배포 파일:
 
@@ -118,12 +118,10 @@ git push origin v1.0.0
 
 ### 윈도우 배포 (Microsoft Store · MSIX)
 
-Windows 는 MSIX 패키지로만 배포하며, Microsoft Store 인증을 통과하면 Microsoft 인증서로 서명됩니다.
+Windows 는 **[Microsoft Store](https://apps.microsoft.com/detail/9N8J61P23ZDC)** (Product ID `9N8J61P23ZDC`)를 통해 MSIX 패키지로만 배포하며, Microsoft 인증·서명 및 자동 업데이트가 적용됩니다.
 
 1. GitHub Actions(`.github/workflows/build.yml`)는 `v*` 태그마다 `release/win-unpacked` + `packaging/windows/AppxManifest.xml` + `packaging/windows/assets/` 로 `GodseonPDF-<버전>-x64.msix` 를 만들어 워크플로 아티팩트(`msix-windows`)에 보관합니다.
-2. Partner Center 에서 앱 이름을 예약하고 첫 1회 제출(설명 · 스크린샷 · `runFullTrust` 사유)을 마친 뒤, Microsoft Entra ID 앱을 연결하고 GitHub 저장소에 아래 값을 넣으면 이후 정식 태그 push 마다 `msstore-cli` 로 자동 제출됩니다:
-   - Secrets: `MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`
-   - Variables: `MSSTORE_PRODUCT_ID` (선택 오버라이드: `MSSTORE_IDENTITY_NAME`, `MSSTORE_PUBLISHER`, `MSSTORE_PUBLISHER_DISPLAY_NAME`, `MSSTORE_SELLER_ID`)
+2. 정식 태그 push 마다 저장소 Secrets(`MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`)와 Variables(`MSSTORE_PRODUCT_ID`, 선택 오버라이드: `MSSTORE_IDENTITY_NAME`, `MSSTORE_PUBLISHER`, `MSSTORE_PUBLISHER_DISPLAY_NAME`, `MSSTORE_SELLER_ID`)를 사용해 `msstore-cli` 로 Partner Center 에 자동 제출합니다.
 3. Microsoft Store(MSIX) 실행 시 `process.windowsStore` 를 자동 감지해 앱 내 GitHub 업데이트 확인·알림·메뉴를 숨깁니다(업데이트는 Store 가 관리).
 
 ### macOS 코드 서명
@@ -192,13 +190,13 @@ GodseonPDF is a lightweight PDF editor for macOS, Windows and Ubuntu. The interf
 - **Save pages as images**: export the selected pages, the current page, all pages or a custom range (e.g. `1-3, 5, 8-`) as PNG or JPG
   at 72/150/300 dpi — as one ZIP file or as separate files in a folder (**File › Export as Images…**, ⌘/Ctrl+Shift+E). Your edits are included.
 - **Change all fonts (experimental)**: rewrite every line in Nanum Gothic / Nanum Myeongjo; check the result and undo before saving.
-- **App updates**: at start the app compares its version with the latest GitHub release. A new version shows a notice at the bottom right
+- **App updates**: on macOS and Linux, at start the app compares its version with the latest GitHub release. A new version shows a notice at the bottom right
   and a **New version** button at the right end of the toolbar, with **Download** (this computer's installer in your browser — or the release page),
   **Release notes** and **Skip this version**. It does not install updates itself. **Help › Check for Updates…** checks now;
-  turn off **Help › Check for a New Version at Start** to check only when you ask.
+  turn off **Help › Check for a New Version at Start** to check only when you ask. On Windows (Microsoft Store), updates are managed by the Store and the in-app update UI is hidden.
 
 Edits are written into the page content when you save, so they look the same in every PDF viewer. While the app stays open you can keep
 editing and re-saving; once a saved file is reopened, earlier edits are regular PDF content. Download from
-[Releases](https://github.com/afy0817/GodseonPDF/releases). On macOS, use **System Settings › Privacy & Security › Open Anyway** on first launch (release builds are signed with a persistent self-signed certificate without Apple notarization so folder permissions survive updates);
-on Windows, install from the **Microsoft Store** (MSIX, certified and signed by Microsoft; updates are managed by the Store so the in-app GitHub update check is hidden). No file or usage information is sent over the network; on macOS and Linux, at start the
+[Releases](https://github.com/afy0817/GodseonPDF/releases) (macOS · Ubuntu) or the **[Microsoft Store](https://apps.microsoft.com/detail/9N8J61P23ZDC)** (Windows). On macOS, use **System Settings › Privacy & Security › Open Anyway** on first launch (release builds are signed with a persistent self-signed certificate without Apple notarization so folder permissions survive updates);
+on Windows, install from the **[Microsoft Store](https://apps.microsoft.com/detail/9N8J61P23ZDC)** (MSIX, certified and signed by Microsoft; updates are managed by the Store so the in-app GitHub update check is hidden). No file or usage information is sent over the network; on macOS and Linux, at start the
 app only asks GitHub whether a new version exists (you can turn this off in the Help menu) — see the [privacy policy](PRIVACY.md).

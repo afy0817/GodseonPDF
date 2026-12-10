@@ -4,7 +4,6 @@
 // 받기 · 릴리즈 노트는 기본 브라우저로 연다. 앱 안에서 내려받아 설치하는 것(2단계)은 하지 않는다.
 // 여기는 Electron 없이 도는 부분이다 (tests/update.test.mjs): 버전 비교, GitHub 응답 해석, 받을 파일 고르기,
 // 알림 · 도구 막대 표시 조건, 업데이트 대화상자 문구, 설정 값, 요청 하나. 메뉴 · 창 · 링크 열기는 main.cjs.
-const path = require('node:path');
 
 const APP = 'GodseonPDF';
 const REPO = 'afy0817/GodseonPDF';
@@ -54,35 +53,18 @@ function releaseOf(json) {
   return { version: tag.replace(/^v/, ''), tag, page, date: /^\d{4}-\d{2}-\d{2}$/.test(published) ? published : null, assets };
 }
 
-/**
- * 윈도우 설치판인가: Inno Setup 이 까는 곳(%LOCALAPPDATA%\Programs\GodseonPDF 또는 Godseon PDF) 아래이거나,
- * 실행 파일 옆에 제거 프로그램(unins000.exe — 설치할 때 폴더를 바꿔도 생긴다)이 있으면. 아니면 휴대용(zip 을 푼 폴더).
- */
-function isWindowsInstall({ execPath, localAppData, hasUninstaller }) {
-  if (hasUninstaller) return true;
-  if (!execPath || !localAppData) return false;
-  const resolvedExe = path.win32.resolve(execPath).toLowerCase();
-  for (const folder of [APP, 'Godseon PDF']) {
-    const dir = path.win32.resolve(localAppData, 'Programs', folder).toLowerCase();
-    const rel = path.win32.relative(dir, resolvedExe);
-    if (rel && !rel.startsWith('..') && !path.win32.isAbsolute(rel)) return true;
-  }
-  return false;
-}
-
 /** 이 OS · 아키텍처 · 설치 방식에 맞는 릴리즈 파일 이름의 끝 (.github/workflows/build.yml 이 올리는 이름). 못 고르면 null */
 function assetEnding(env) {
   const { platform, arch } = env;
   if (platform === 'darwin') return arch === 'arm64' ? '-mac-arm64.dmg' : arch === 'x64' ? '-mac-x64.dmg' : null;
-  if (platform === 'win32') return isWindowsInstall(env) ? '-windows-setup.exe' : null;
-  // AppImage 는 x86_64 · arm64 로 적는다 (deb 는 amd64 · arm64). deb 로 깐 경우는 사용자가 고른다
+  // AppImage 는 x86_64 · arm64 로 적는다 (deb 는 amd64 · arm64). deb · 비스토어 Windows 는 릴리즈 페이지를 연다
   if (platform === 'linux' && env.appImage) return arch === 'arm64' ? '-linux-arm64.AppImage' : arch === 'x64' ? '-linux-x86_64.AppImage' : null;
   return null;
 }
 
 /**
  * 받기가 여는 것: 맞는 릴리즈 파일의 browser_download_url, 못 고르면 릴리즈 페이지(html_url).
- * @param {{ platform: string, arch: string, execPath?: string, localAppData?: string, appImage?: string, hasUninstaller?: boolean }} env
+ * @param {{ platform: string, arch: string, appImage?: string }} env
  * @returns {{ url: string, file: string | null }}
  */
 function downloadTarget(release, env) {
@@ -252,7 +234,6 @@ module.exports = {
   parseVersion,
   isNewer,
   releaseOf,
-  isWindowsInstall,
   downloadTarget,
   newerRelease,
   pendingUpdate,

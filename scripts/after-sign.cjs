@@ -1,7 +1,6 @@
 // electron-builder afterSign 훅 (윈도우).
-// 실행 파일의 PE 버전 리소스에 FileDescription · Comments · ProductName 을 채우고,
-// electron-builder(resedit)가 ProductVersion 문자열을 4자리(1.2.0.0)로 쓰는 문제는
-// SignPath 서명 요청의 숫자 버전(1.2.0) 확인과 어긋나므로 shortVersionWindows 가 있으면 3자리로 맞춘다.
+// 실행 파일의 PE 버전 리소스에 FileDescription · Comments · ProductName · OriginalFilename 을 채우고,
+// electron-builder(resedit)가 ProductVersion 문자열을 4자리(1.2.0.0)로 쓰는 경우 shortVersionWindows 가 있으면 3자리로 맞춘다.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');

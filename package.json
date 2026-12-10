@@ -1,7 +1,7 @@
 {
   "name": "godseon-pdf",
   "productName": "Godseon PDF",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "글자 입력, 이미지 첨부, 형광펜, 표, 서명, 페이지 삭제를 지원하는 크로스플랫폼 PDF 편집기",
   "main": "electron/main.cjs",
   "private": true,

@@ -225,8 +225,8 @@ jobs:
         with:
           files: dist/*
           body: |
-            Windows 버전은 **Microsoft Store (MSIX)** 로 배포합니다 (Microsoft 인증·서명 적용).
-            Windows builds are distributed via **Microsoft Store (MSIX)** (certified and signed by Microsoft).
+            Windows 버전은 **[Microsoft Store](https://apps.microsoft.com/detail/9N8J61P23ZDC)** (MSIX)로 배포합니다 (Microsoft 인증·서명 및 자동 업데이트 적용).
+            Windows builds are distributed via **[Microsoft Store](https://apps.microsoft.com/detail/9N8J61P23ZDC)** (MSIX, certified and signed by Microsoft).
           generate_release_notes: true
           # v1.2.0-beta 처럼 '-' 가 있는 태그는 프리릴리즈로 — releases/latest 와 앱의 업데이트 확인에 잡히지 않는다
           prerelease: ${{ contains(github.ref_name, '-') }}

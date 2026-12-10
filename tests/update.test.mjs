@@ -19,7 +19,6 @@ const {
   downloadTarget,
   fetchLatest,
   isNewer,
-  isWindowsInstall,
   parseVersion,
   pendingUpdate,
   prefsOf,
@@ -35,7 +34,7 @@ const en = T('en');
 
 const asset = (name) => ({ name, browser_download_url: `https://github.com/afy0817/GodseonPDF/releases/download/v1.2.0/${name}` });
 
-/** releases/latest 응답 (v1.1.1 의 실제 파일 이름 규칙 그대로, 필요한 필드만) */
+/** releases/latest 응답 (macOS · Linux 자산만 포함, Windows 는 Microsoft Store MSIX 단독 배포) */
 const github = {
   tag_name: 'v1.2.0',
   html_url: 'https://github.com/afy0817/GodseonPDF/releases/tag/v1.2.0',
@@ -49,8 +48,6 @@ const github = {
     asset('GodseonPDF-1.2.0-linux-x86_64.AppImage'),
     asset('GodseonPDF-1.2.0-mac-arm64.dmg'),
     asset('GodseonPDF-1.2.0-mac-x64.dmg'),
-    asset('GodseonPDF-1.2.0-windows-portable.zip'),
-    asset('GodseonPDF-1.2.0-windows-setup.exe'),
   ],
 };
 const release = releaseOf(github);
@@ -77,7 +74,7 @@ test('버전: x.y.z 숫자로 비교, 앞의 v 는 무시, 같은 숫자면 프�
 });
 
 test('GitHub 응답 → 릴리즈. 초안 · 버전 아닌 태그 · GitHub 밖 주소는 버린다', () => {
-  assert.deepEqual([release.version, release.tag, release.page, release.date, release.assets.length], ['1.2.0', 'v1.2.0', github.html_url, '2026-12-03', 8]);
+  assert.deepEqual([release.version, release.tag, release.page, release.date, release.assets.length], ['1.2.0', 'v1.2.0', github.html_url, '2026-12-03', 6]);
   assert.equal(releaseOf(null), null);
   assert.equal(releaseOf('v1.2.0'), null);
   assert.equal(releaseOf({ message: 'API rate limit exceeded' }), null);
@@ -97,10 +94,7 @@ test('받기: 이 OS · 아키텍처 · 설치 방식에 맞는 파일, 못 고�
   const file = (env) => downloadTarget(release, env).file;
   assert.equal(file({ platform: 'darwin', arch: 'arm64' }), 'GodseonPDF-1.2.0-mac-arm64.dmg');
   assert.equal(file({ platform: 'darwin', arch: 'x64' }), 'GodseonPDF-1.2.0-mac-x64.dmg');
-  const local = 'C:\\Users\\me\\AppData\\Local';
-  const installed = { platform: 'win32', arch: 'x64', localAppData: local, execPath: `${local}\\Programs\\GodseonPDF\\GodseonPDF.exe` };
-  assert.equal(file(installed), 'GodseonPDF-1.2.0-windows-setup.exe');
-  assert.equal(file({ platform: 'win32', arch: 'x64', execPath: 'D:\\Tools\\GodseonPDF-1.1.1-windows-portable\\GodseonPDF.exe', localAppData: local }), null, '휴대용: 사용자가 고른다');
+  assert.equal(file({ platform: 'win32', arch: 'x64' }), null, 'Windows 비스토어 실행: 릴리즈 페이지(Microsoft Store 안내)');
   assert.equal(file({ platform: 'linux', arch: 'x64', appImage: '/home/me/GodseonPDF.AppImage' }), 'GodseonPDF-1.2.0-linux-x86_64.AppImage');
   assert.equal(file({ platform: 'linux', arch: 'arm64', appImage: '/home/me/GodseonPDF.AppImage' }), 'GodseonPDF-1.2.0-linux-arm64.AppImage');
   assert.equal(file({ platform: 'linux', arch: 'x64' }), null, 'deb 로 깐 경우: 사용자가 고른다');
@@ -108,21 +102,9 @@ test('받기: 이 OS · 아키텍처 · 설치 방식에 맞는 파일, 못 고�
   assert.equal(file({ platform: 'freebsd', arch: 'x64' }), null);
   // 주소: 맞는 파일은 browser_download_url, 아니면 html_url
   assert.equal(downloadTarget(release, mac).url, 'https://github.com/afy0817/GodseonPDF/releases/download/v1.2.0/GodseonPDF-1.2.0-mac-arm64.dmg');
+  assert.equal(downloadTarget(release, { platform: 'win32', arch: 'x64' }).url, release.page);
   assert.equal(downloadTarget(release, { platform: 'linux', arch: 'x64' }).url, release.page);
   assert.deepEqual(downloadTarget({ ...release, assets: [] }, mac), { url: release.page, file: null }, '파일이 없는 릴리즈');
-});
-
-test('윈도우 설치판 판단: 설치 폴더 아래이거나 제거 프로그램이 옆에 있으면', () => {
-  const local = 'C:\\Users\\me\\AppData\\Local';
-  const env = (execPath, extra = {}) => ({ execPath, localAppData: local, ...extra });
-  assert.equal(isWindowsInstall(env(`${local}\\Programs\\GodseonPDF\\GodseonPDF.exe`)), true);
-  assert.equal(isWindowsInstall(env(`${local}\\Programs\\Godseon PDF\\GodseonPDF.exe`)), true, '공백 포함 설치 폴더');
-  assert.equal(isWindowsInstall(env('c:\\users\\ME\\appdata\\local\\programs\\godseonpdf\\GodseonPDF.exe')), true, '대소문자 무시');
-  assert.equal(isWindowsInstall(env(`${local}\\Programs\\GodseonPDF-old\\GodseonPDF.exe`)), false, '이름이 비슷한 옆 폴더');
-  assert.equal(isWindowsInstall(env(`${local}\\Programs\\GodseonPDF`)), false, '폴더 자체');
-  assert.equal(isWindowsInstall(env('D:\\Apps\\GodseonPDF\\GodseonPDF.exe')), false);
-  assert.equal(isWindowsInstall(env('D:\\Apps\\GodseonPDF\\GodseonPDF.exe', { hasUninstaller: true })), true, '설치 폴더를 바꾼 경우');
-  assert.equal(isWindowsInstall({ execPath: `${local}\\Programs\\GodseonPDF\\GodseonPDF.exe` }), false, 'LOCALAPPDATA 를 모름');
 });
 
 test('도구 막대 표시 · 알림: 새 버전이고 건너뛰지 않았을 때, 알림은 켤 때 찾았고 닫지 않은 동안만', () => {

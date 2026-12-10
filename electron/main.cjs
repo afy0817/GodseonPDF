@@ -105,21 +105,10 @@ const updatePrefs = () => update.prefsOf(settings.read());
 
 /** 받을 파일을 고르는 데 쓰는 이 컴퓨터 정보 (요청에는 넣지 않는다) */
 function updateEnv() {
-  let hasUninstaller = false;
-  if (process.platform === 'win32') {
-    try {
-      hasUninstaller = fs.readdirSync(path.dirname(process.execPath)).some((n) => /^unins\d{3}\.exe$/i.test(n));
-    } catch {
-      /* 모르면 설치 경로로만 판단 */
-    }
-  }
   return {
     platform: process.platform,
     arch: process.arch,
-    execPath: process.execPath,
-    localAppData: process.env.LOCALAPPDATA,
     appImage: process.env.APPIMAGE,
-    hasUninstaller,
   };
 }
 

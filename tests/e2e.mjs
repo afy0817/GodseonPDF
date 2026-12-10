@@ -565,11 +565,23 @@ const FONT_CANDIDATES = [
 const fontSpec = FONT_CANDIDATES.find((c) => fs.existsSync(c.ttf) && fs.existsSync(c.ttc));
 const fontTest = !!fontSpec;
 if (fontTest) {
+  const at5 = async (x, y) => {
+    b5 = await page5.boundingBox();
+    let py = b5.y + y * s5;
+    const vb = await win.locator('#viewer').boundingBox();
+    if (py < vb.y + 30 || py > vb.y + vb.height - 30) {
+      await win.locator('#viewer').evaluate((el, dy) => el.scrollBy(0, dy), py - (vb.y + vb.height / 2));
+      await win.waitForTimeout(150);
+      b5 = await page5.boundingBox();
+      py = b5.y + y * s5;
+    }
+    return { x: b5.x + x * s5, y: py };
+  };
   await win.click('.tool-btn[data-tool="text"]');
   await win.setInputFiles('#font-input', fontSpec.ttf);
   await win.waitForSelector(`.toast-success:has-text("${fontSpec.ttfLabel}")`);
-  b5 = await page5.boundingBox();
-  await win.mouse.click(b5.x + 60 * s5, b5.y + 470 * s5);
+  const p5a = await at5(60, 470);
+  await win.mouse.click(p5a.x, p5a.y);
   await win.waitForSelector('.ann-text.editing');
   await win.keyboard.type(`사용자 글꼴 ${fontSpec.ttfLabel} 테스트`);
   await win.keyboard.press('Escape');
@@ -582,7 +594,8 @@ if (fontTest) {
   await win.waitForSelector(`.toast-success:has-text("${fontSpec.ttcLabel}")`);
   const boldBtn = win.locator('.opt-group:not([hidden]) .bold-btn');
   if (!(await boldBtn.evaluate((el) => el.classList.contains('active')))) await boldBtn.click(); // 굵은 파일이 없는 글꼴 → 합성 굵게
-  await win.mouse.click(b5.x + 60 * s5, b5.y + 520 * s5);
+  const p5b = await at5(60, 520);
+  await win.mouse.click(p5b.x, p5b.y);
   await win.waitForSelector('.ann-text.editing');
   await win.keyboard.type('글꼴 모음에서 고른 글꼴 굵게');
   await win.keyboard.press('Escape');
