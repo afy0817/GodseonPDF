@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
+import pkg from './package.json' with { type: 'json' };
 
 // 배포 빌드에만 CSP(Content-Security-Policy)를 넣는다. 개발 서버는 HMR(websocket, inline) 때문에 제외.
 function cspPlugin(): Plugin {
@@ -30,6 +31,9 @@ export default defineConfig({
   root: 'src',
   base: './',
   publicDir: '../public',
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   plugins: [cspPlugin()],
   build: {
     outDir: '../dist/renderer',

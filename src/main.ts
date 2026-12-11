@@ -1,3 +1,4 @@
+import { openAboutModal } from './lib/about';
 import { convertDocumentFonts } from './lib/convert';
 import * as E from './lib/editor';
 import { chooseImageExport } from './lib/exportDialog';
@@ -622,10 +623,11 @@ const commands: Record<string, () => unknown> = {
     setLang(next);
     platform.saveLanguage(next);
   },
+  showAbout: () => openAboutModal(),
   convertFonts: () => convertFonts(),
 };
 
-const NO_DOC_OK = new Set(['open', 'toggleSidebar', 'toggleLanguage', 'toggleSignatures', 'newSignature']);
+const NO_DOC_OK = new Set(['open', 'toggleSidebar', 'toggleLanguage', 'toggleSignatures', 'newSignature', 'showAbout']);
 
 function run(command: string) {
   // 대화상자가 열려 있으면 메뉴·단축키는 뒤의 문서 대신 대화상자로 (예: 서명 그리기의 획 되돌리기)

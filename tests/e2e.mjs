@@ -1011,6 +1011,67 @@ print(json.dumps({"bad": bad, "names": z.namelist()}))
 }
 
 // ---------------------------------------------------------------------------
+// 10-4. 앱 정보 모달: 도구 막대 버튼 · 도움말 메뉴 · 버전/개발자/라이선스/개인정보 · GitHub 링크 4개 · 닫기
+// ---------------------------------------------------------------------------
+{
+  const expectedVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+  await win.click('#about-btn');
+  await win.waitForSelector('.about-modal');
+  await win.waitForTimeout(200);
+  const aboutText = (await win.locator('.about-modal').textContent()).replace(/\s+/g, ' ');
+  const aboutActive = await win.locator('#about-btn').getAttribute('aria-pressed');
+  await win.screenshot({ path: path.join(out, '13-about.png') });
+  check(
+    '앱 정보 모달 (버전 · 개발자 · 라이선스 · 개인정보 · 스택 · 링크)',
+    aboutActive === 'true' &&
+      ['Godseon PDF', `v${expectedVersion}`, 'MIT License', 'GodSeon', '(@afy0817)', 'Copyright © 2026 afy0817', 'Electron', 'pdf.js', 'pdf-lib', 'GitHub 저장소', '릴리즈 노트', '버그 제보 · 제안', '개인정보 처리방침'].every((w) => aboutText.includes(w)),
+    aboutText.slice(0, 140),
+  );
+
+  // 외부 링크 열기 가로채기 → 메인 프로세스가 고정 GitHub URL 4개를 전달하는지 확인
+  await app.evaluate(({ shell }) => {
+    globalThis.__origOpenExternal = shell.openExternal;
+    globalThis.__aboutUrls = [];
+    shell.openExternal = async (url) => {
+      globalThis.__aboutUrls.push(url);
+    };
+  });
+  for (const kind of ['repo', 'releases', 'issues', 'privacy']) {
+    await win.click(`.about-links button[data-about-link="${kind}"]`);
+  }
+  await win.waitForTimeout(150);
+  const aboutUrls = await app.evaluate(({ shell }) => {
+    shell.openExternal = globalThis.__origOpenExternal;
+    return globalThis.__aboutUrls;
+  });
+  check(
+    '앱 정보 GitHub 링크 4개 (메인 shell.openExternal 경유)',
+    JSON.stringify(aboutUrls) ===
+      JSON.stringify([
+        'https://github.com/afy0817/GodseonPDF',
+        'https://github.com/afy0817/GodseonPDF/releases',
+        'https://github.com/afy0817/GodseonPDF/issues',
+        'https://github.com/afy0817/GodseonPDF/blob/main/PRIVACY.md',
+      ]),
+    JSON.stringify(aboutUrls),
+  );
+
+  // Escape 로 닫기 → 도움말 메뉴 'Godseon PDF 정보' 로 열기 → 배경 클릭으로 닫기
+  await win.keyboard.press('Escape');
+  await win.waitForSelector('.about-modal', { state: 'detached' });
+  const inactiveAfterEsc = (await win.locator('#about-btn').getAttribute('aria-pressed')) === 'false';
+  await app.evaluate(({ Menu, BrowserWindow }) => {
+    const help = Menu.getApplicationMenu().items.find((i) => i.role === 'help');
+    const about = help.submenu.items[0];
+    about.click(about, BrowserWindow.getAllWindows()[0]);
+  });
+  await win.waitForSelector('.about-modal');
+  await win.mouse.click(20, 200);
+  await win.waitForSelector('.about-modal', { state: 'detached' });
+  check('앱 정보 닫기(Esc · 배경) 및 도움말 메뉴 열기', inactiveAfterEsc);
+}
+
+// ---------------------------------------------------------------------------
 // 11. 언어 바꾸기 (한국어 ↔ English): 화면·메뉴가 바뀌고 열린 문서는 그대로
 // ---------------------------------------------------------------------------
 const annsBefore = (await state()).anns.length;
@@ -1025,6 +1086,16 @@ check(
   '언어 바꾸기 → English (화면·메뉴, 문서 유지)',
   openLabel === 'Open' && toolLabel === 'Table' && menuLabels.includes('File') && menuLabels.includes('Tools') && annsAfter === annsBefore,
   `${openLabel} / ${toolLabel} / ${menuLabels.join(',')}`,
+);
+await win.click('#about-btn');
+await win.waitForSelector('.about-modal');
+const aboutEnText = (await win.locator('.about-modal').textContent()).replace(/\s+/g, ' ');
+await win.click('.about-close');
+await win.waitForSelector('.about-modal', { state: 'detached' });
+check(
+  '앱 정보 영어 표시 및 닫기 버튼',
+  ['Developer', 'Copyright', 'License', 'Privacy', 'GitHub Repository', 'Release Notes', 'Report Issue', 'Privacy Policy'].every((w) => aboutEnText.includes(w)),
+  aboutEnText.slice(0, 120),
 );
 await win.click('[data-cmd="toggleLanguage"]');
 await win.waitForTimeout(300);

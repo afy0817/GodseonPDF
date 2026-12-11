@@ -16,6 +16,13 @@ const APP_NAME = 'Godseon PDF';
 const IS_STORE_APP = Boolean(process.windowsStore);
 const DATA_DIR_NAME = 'GodseonPDF';
 const IS_MAC = process.platform === 'darwin';
+const REPO_URL = `https://github.com/${update.REPO}`;
+const ABOUT_LINKS = {
+  repo: REPO_URL,
+  releases: `${REPO_URL}/releases`,
+  issues: `${REPO_URL}/issues`,
+  privacy: `${REPO_URL}/blob/main/PRIVACY.md`,
+};
 const DEV_URL = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
 const RENDERER_DIR = path.join(__dirname, '..', 'dist', 'renderer');
 const APP_URL = 'app://bundle/index.html';
@@ -424,7 +431,7 @@ async function openPath(filePath) {
 function sendCommand(command, win) {
   const target = win || BrowserWindow.getFocusedWindow() || [...windows.keys()][0];
   if (!target) {
-    if (command === 'open') send(createWindow(), 'menu:command', command);
+    if (command === 'open' || command === 'showAbout') send(createWindow(), 'menu:command', command);
     return;
   }
   send(target, 'menu:command', command);
@@ -442,7 +449,7 @@ function buildMenu() {
     template.push({
       label: APP_NAME,
       submenu: [
-        { role: 'about', label: T('menu.about') },
+        { label: T('menu.about'), click: cmd('showAbout') },
         { type: 'separator' },
         { role: 'services', label: T('menu.services') },
         { type: 'separator' },
@@ -532,7 +539,7 @@ function buildMenu() {
     role: 'help',
     label: T('menu.help'),
     submenu: [
-      { label: T('menu.about'), click: () => app.showAboutPanel() },
+      { label: T('menu.about'), click: cmd('showAbout') },
       ...(IS_STORE_APP
         ? []
         : [
@@ -778,6 +785,15 @@ function registerIpc() {
   });
 
   ipcMain.on('app:set-language', (_event, next) => setLanguage(next));
+
+  ipcMain.on('app:get-version', (event) => {
+    event.returnValue = app.getVersion();
+  });
+
+  ipcMain.on('about:open-link', (_event, kind) => {
+    const url = typeof kind === 'string' && Object.hasOwn(ABOUT_LINKS, kind) ? ABOUT_LINKS[kind] : null;
+    if (update.isGitHubUrl(url)) shell.openExternal(url).catch((err) => console.warn('about:', err));
+  });
 
   // 업데이트 알림 · 도구 막대 '새 버전' 단추. 화면은 동작 이름만 보내고, 여는 주소는 메인이 고른다 (GitHub 만)
   ipcMain.on('update:action', (event, action) => {

@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('godseon', {
   getLanguage: () => ipcRenderer.sendSync('app:get-language'),
   setLanguage: (lang) => ipcRenderer.send('app:set-language', lang),
   onLanguage: (callback) => on('app:language', callback),
+  getVersion: () => ipcRenderer.sendSync('app:get-version'),
+  openAboutLink: (kind) => ipcRenderer.send('about:open-link', kind),
   exportBegin: (opts) => ipcRenderer.invoke('export:begin', opts),
   exportWrite: (id, name, chunks) => ipcRenderer.invoke('export:write', { id, name, chunks }),
   exportFinish: (id) => ipcRenderer.invoke('export:finish', id),

@@ -2130,3 +2130,176 @@ input:focus-visible {
 .sig-modal .modal-actions {
   align-items: center;
 }
+
+/* ------------------------------------------------------------------------ */
+/* 앱 정보 모달 (src/lib/about.ts)                                            */
+/* ------------------------------------------------------------------------ */
+
+.about-backdrop {
+  background: rgba(10, 12, 16, 0.5);
+  backdrop-filter: blur(4px);
+  padding: 20px;
+  animation: about-fade-in 0.14s ease;
+}
+
+@keyframes about-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.about-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px 20px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--pop-shadow);
+  text-align: left;
+  outline: none;
+}
+
+.about-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.about-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.about-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.about-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  flex: none;
+}
+
+.about-title-row h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.about-badge-ver {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.about-badge-lic {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.about-close {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.about-subtitle {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  word-break: keep-all;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.about-divider {
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.about-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 10px 14px;
+  font-size: 12.5px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.about-dl dt {
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.about-dl dd {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.about-handle {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-3);
+}
+
+.about-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.about-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.about-stack span {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.about-links .btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}

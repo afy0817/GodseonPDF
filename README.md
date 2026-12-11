@@ -24,6 +24,7 @@
   **새 버전** 단추로 알려 주고, **받기**(이 컴퓨터용 설치 파일을 브라우저로 — 맞는 파일이 없으면 릴리즈 페이지) · **릴리즈 노트** · **이 버전 건너뛰기** 를 고릅니다.
   앱 안에서 내려받아 설치하지는 않습니다. **도움말 › 켤 때 새 버전 확인** 을 끄면 **도움말 › 업데이트 확인…** 을 누를 때만 묻습니다
   (GitHub 에 요청 하나 — [개인정보처리방침](PRIVACY.md)). Windows(Microsoft Store) 는 Store 가 업데이트를 관리하므로 앱 내 업데이트 확인·알림·메뉴가 숨겨집니다.
+- **앱 정보** — 도구 막대 오른쪽 끝의 정보(`i`) 버튼 또는 **도움말 › Godseon PDF 정보** (macOS 앱 메뉴 포함)에서 현재 버전, 개발자, 카피라이트, MIT 라이선스, 개인정보 보호 안내, 사용 오픈소스 구성 요소와 GitHub 저장소 · 릴리즈 노트 · 버그 제보 · 개인정보 처리방침 링크를 확인합니다.
 
 ## 설치
 
@@ -60,6 +61,7 @@ macOS · Ubuntu 는 [Releases](https://github.com/afy0817/GodseonPDF/releases) �
 | 이미지로 저장 | 페이지 목록에서 페이지를 고르고(⌘/Ctrl·Shift+클릭) **이미지로 저장** 버튼 또는 **파일 › 이미지로 내보내기…**(⌘/Ctrl+Shift+E). 고른 페이지·현재 페이지·전체·직접 지정(예: `1-3, 5, 8-`) 중에서 고르고, 형식(PNG/JPG)·해상도·저장 방법(ZIP 하나 / 폴더에 낱장)을 정합니다. 파일 이름은 `문서이름_p01.png` 처럼 페이지 번호가 붙습니다 |
 | 확대/축소 | ⌘/Ctrl + `=` / `-`, ⌘/Ctrl+0(실제 크기), ⌘/Ctrl+9(폭 맞춤), ⌘/Ctrl+휠·트랙패드 확대 |
 | 언어 | 도구 막대 오른쪽 끝 언어 버튼, 또는 **보기 › Language / 언어**. 처음에는 OS 언어를 따릅니다 |
+| 앱 정보 | 도구 막대 오른쪽 끝 정보(`i`) 버튼, 또는 **도움말 › Godseon PDF 정보** (macOS 는 앱 메뉴에서도 열 수 있음). 버전 · 라이선스 · 개인정보 보호 안내와 GitHub 링크를 확인합니다 |
 | 업데이트 | macOS · Linux: **도움말 › 업데이트 확인…** → 최신 버전인지, 새 버전이면 **받기** · **릴리즈 노트** · **이 버전 건너뛰기**(취소도 여기서). 켤 때 알림은 **닫기** 를 누르면 이번 실행 동안 숨고, 건너뛴 버전은 더 새 버전이 나올 때까지 알리지 않습니다. 켤 때 확인은 **도움말 › 켤 때 새 버전 확인** (또는 업데이트 대화상자의 체크). Windows(Microsoft Store) 는 Store 가 업데이트를 관리해 앱 내 업데이트 메뉴가 숨겨집니다 |
 
 ### 저장 방식과 주의할 점
@@ -154,6 +156,7 @@ src/lib/exporter.ts    pdf-lib 로 원본 PDF 에 편집 내용을 넣어 저장
 src/lib/imageExport.ts / exportDialog.ts / zip.ts   이미지로 내보내기 (페이지 그리기, 대화상자, 압축 없는 ZIP 작성)
 src/lib/signaturePad.ts / signatures.ts             서명 그리기(여백 자르기·투명 PNG), 서명 서랍(끌어다 놓기)
 src/lib/update.ts      켤 때 새 버전 알림, 도구 막대 '새 버전' 단추
+src/lib/about.ts       앱 정보 모달 (버전·개발자·라이선스·개인정보·오픈소스 스택·GitHub 링크)
 electron/signatures.cjs  서명 서랍 저장 (앱 데이터 폴더)
 packaging/windows/     MSIX 매니페스트(AppxManifest.xml) 및 타일 자산
 scripts/pack-msix.mjs  MSIX 스테이징 · MakeAppx 패키징 스크립트
@@ -194,6 +197,7 @@ GodseonPDF is a lightweight PDF editor for macOS, Windows and Ubuntu. The interf
   and a **New version** button at the right end of the toolbar, with **Download** (this computer's installer in your browser — or the release page),
   **Release notes** and **Skip this version**. It does not install updates itself. **Help › Check for Updates…** checks now;
   turn off **Help › Check for a New Version at Start** to check only when you ask. On Windows (Microsoft Store), updates are managed by the Store and the in-app update UI is hidden.
+- **About**: click the info (`i`) button at the right end of the toolbar or choose **Help › About Godseon PDF** (also in the macOS app menu) to view version, developer, copyright, MIT license, local privacy notice, open-source stack, and links to GitHub repository, release notes, issues, and privacy policy.
 
 Edits are written into the page content when you save, so they look the same in every PDF viewer. While the app stays open you can keep
 editing and re-saving; once a saved file is reopened, earlier edits are regular PDF content. Download from

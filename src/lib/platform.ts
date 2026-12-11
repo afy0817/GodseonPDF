@@ -31,9 +31,13 @@ interface GodseonApi {
   getLanguage(): Lang;
   setLanguage(lang: Lang): void;
   onLanguage(cb: (lang: Lang) => void): () => void;
+  getVersion(): string;
+  openAboutLink(kind: AboutLinkKind): void;
   onUpdateState(cb: (state: UpdateState) => void): () => void;
   updateAction(action: UpdateAction): void;
 }
+
+export type AboutLinkKind = 'repo' | 'releases' | 'issues' | 'privacy';
 
 /** 메인 프로세스가 보내는 업데이트 확인 상태 (electron/update.cjs uiState) */
 export interface UpdateState {
@@ -353,4 +357,26 @@ export function onUpdateState(cb: (state: UpdateState) => void) {
 
 export function updateAction(action: UpdateAction) {
   api?.updateAction(action);
+}
+
+// ---------------------------------------------------------------------------
+// 앱 정보: 버전 조회 · GitHub 외부 링크 열기
+// ---------------------------------------------------------------------------
+
+declare const __APP_VERSION__: string;
+
+const ABOUT_URLS: Record<AboutLinkKind, string> = {
+  repo: 'https://github.com/afy0817/GodseonPDF',
+  releases: 'https://github.com/afy0817/GodseonPDF/releases',
+  issues: 'https://github.com/afy0817/GodseonPDF/issues',
+  privacy: 'https://github.com/afy0817/GodseonPDF/blob/main/PRIVACY.md',
+};
+
+export function getAppVersion(): string {
+  return api ? api.getVersion() : typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
+}
+
+export function openAboutLink(kind: AboutLinkKind) {
+  if (api) api.openAboutLink(kind);
+  else window.open(ABOUT_URLS[kind], '_blank', 'noopener,noreferrer');
 }

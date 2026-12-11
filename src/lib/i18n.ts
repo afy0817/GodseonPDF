@@ -33,6 +33,7 @@ const ko = {
   'tb.zoomFit.title': '폭에 맞추기 ({mod}+9)',
   'tb.zoomIn.title': '확대 ({mod}+=)',
   'tb.lang.title': 'Language / 언어 — English',
+  'tb.about.title': '앱 정보',
   'nav.page': '현재 페이지',
   'nav.deletePages': '페이지 삭제',
   'nav.deletePages.title': '선택한 페이지 삭제 (페이지 목록에서 Delete)',
@@ -274,6 +275,23 @@ const ko = {
   'update.download': '받기',
   'update.button': '새 버전',
   'update.button.title': '새 버전 {version}이 있습니다 — 받기 · 릴리즈 노트 · 건너뛰기',
+
+  // 앱 정보 (src/lib/about.ts)
+  'about.title': 'Godseon PDF',
+  'about.subtitle': 'macOS\u00a0· Windows\u00a0· Linux용 PDF 편집\u00a0· 글자 고치기\u00a0· 서명\u00a0· 형광펜\u00a0· 표\u00a0· 이미지 저장 도구',
+  'about.developer': '개발자',
+  'about.developerName': 'GodSeon',
+  'about.copyright': '카피라이트',
+  'about.copyrightText': 'Copyright © 2026 afy0817. All rights reserved.',
+  'about.license': '라이선스',
+  'about.licenseName': 'MIT License',
+  'about.privacy': '개인정보 보호',
+  'about.privacyText': '모든 PDF 열기 · 편집 · 저장 · 이미지 내보내기는 기기 내부에서 로컬로 처리되며 외부 서버로 문서나 사용 정보를 전송하지 않습니다.',
+  'about.fontsStack': '나눔고딕 · 나눔명조 · Noto Sans KR (OFL 1.1)',
+  'about.repo': 'GitHub 저장소',
+  'about.releases': '릴리즈 노트',
+  'about.issues': '버그 제보 · 제안',
+  'about.privacyLink': '개인정보 처리방침',
 } as const;
 
 export type Key = keyof typeof ko;
@@ -306,6 +324,7 @@ const en: Record<Key, string> = {
   'tb.zoomFit.title': 'Fit width ({mod}+9)',
   'tb.zoomIn.title': 'Zoom in ({mod}+=)',
   'tb.lang.title': 'Language / 언어 — 한국어',
+  'tb.about.title': 'About',
   'nav.page': 'Current page',
   'nav.deletePages': 'Delete pages',
   'nav.deletePages.title': 'Delete selected pages (Delete in the page list)',
@@ -540,6 +559,23 @@ const en: Record<Key, string> = {
   'update.download': 'Download',
   'update.button': 'New version',
   'update.button.title': 'Version {version} is available — download, release notes, skip',
+
+  // About
+  'about.title': 'Godseon PDF',
+  'about.subtitle': 'Local PDF editing, text replacement, signatures, highlighter, tables and image export tool for macOS, Windows and Linux',
+  'about.developer': 'Developer',
+  'about.developerName': 'GodSeon',
+  'about.copyright': 'Copyright',
+  'about.copyrightText': 'Copyright © 2026 afy0817. All rights reserved.',
+  'about.license': 'License',
+  'about.licenseName': 'MIT License',
+  'about.privacy': 'Privacy',
+  'about.privacyText': 'All PDF viewing, editing, saving and image export run locally on your device. No documents or usage data are sent to any server.',
+  'about.fontsStack': 'Nanum Gothic · Myeongjo · Noto Sans KR (OFL 1.1)',
+  'about.repo': 'GitHub Repository',
+  'about.releases': 'Release Notes',
+  'about.issues': 'Report Issue',
+  'about.privacyLink': 'Privacy Policy',
 };
 
 const dicts: Record<Lang, Record<Key, string>> = { ko, en };
